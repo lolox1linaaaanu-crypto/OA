@@ -803,10 +803,12 @@ const FB={name:'firebase',
  newId(){return this.db.collection('_').doc().id},
  now(){return this.F.serverTimestamp()},union(v){return this.F.arrayUnion(v)},remove(v){return this.F.arrayRemove(v)},inc(v){return this.F.increment(v)},
  conv(id,d){const o={id};for(const k in d){const v=d[k];o[k]=v&&typeof v.toMillis==='function'?v.toMillis():v}return o},
- onAuth(cb){this.auth.onAuthStateChanged(u=>cb(u?{uid:u.uid,username:(u.email||'').split('@')[0]}:null))},
+ ek(un){if(/^[a-z0-9_.]{1,60}$/.test(un))return un;const x='x-'+[...un].map(c=>c.codePointAt(0).toString(16)).join('-');if(x.length<=60)return x;let h1=5381,h2=52711;for(const c of un){h1=(h1*33)^c.codePointAt(0);h2=(h2*33)^c.codePointAt(0);h1|=0;h2|=0}return 'h-'+(h1>>>0).toString(36)+(h2>>>0).toString(36)+un.length},
+ dk(k){return k.startsWith('x-')&&!k.startsWith('x-h')?k.slice(2).split('-').map(h=>String.fromCodePoint(parseInt(h,16))).join(''):k},
+ onAuth(cb){this.auth.onAuthStateChanged(u=>cb(u?{uid:u.uid,username:this.dk((u.email||'').split('@')[0])}:null))},
  uid(){return this.auth.currentUser&&this.auth.currentUser.uid},
- async signUp(un,pw){await this.auth.createUserWithEmailAndPassword(un+'@legends.app',pw)},
- async signIn(un,pw){await this.auth.signInWithEmailAndPassword(un+'@legends.app',pw)},
+ async signUp(un,pw){await this.auth.createUserWithEmailAndPassword(this.ek(un)+'@legends.app',pw)},
+ async signIn(un,pw){await this.auth.signInWithEmailAndPassword(this.ek(un)+'@legends.app',pw)},
  signOut(){return this.auth.signOut()},
  async get(path){const s=await this.db.doc(path).get();return s.exists?this.conv(s.id,s.data()):null},
  async getCol(path,o){let q=this.db.collection(path);if(o&&o.where)q=q.where(o.where[0],'==',o.where[1]);const s=await q.get();return s.docs.map(d=>this.conv(d.id,d.data()))},
@@ -1130,7 +1132,7 @@ async function deleteServer(){const sid=A.sid,s=A.servers[sid];if(!s||!confirm('
 
 /* ---------- modals ---------- */
 function authModal(mode){A.authMode=mode||'in';const up=A.authMode==='up';
- openModal(`<h3>${up?'إنشاء حساب':'تسجيل الدخول'}</h3><p>${up?'أنشئ حسابك وابدأ':'أهلاً بعودتك'}</p><form data-form="auth"><input class="pw" name="un" placeholder="اسم المستخدم (إنجليزي)" autocomplete="username" autocapitalize="none">${up?'<input class="pw" name="dn" placeholder="الاسم الظاهر">':''}<input class="pw" name="pw" type="password" placeholder="كلمة السر (6 أحرف على الأقل)" autocomplete="${up?'new-password':'current-password'}"><button class="pbtn">${up?'إنشاء الحساب':'دخول'}</button></form><button class="lnk" data-ax="authmode">${up?'لدي حساب — تسجيل الدخول':'ليس لدي حساب — إنشاء حساب'}</button>${A.mode==='local'?'<p class="note2" style="margin-top:12px">⚠ الوضع المحلي: الحساب والسيرفرات محفوظة على هذا الجهاز فقط حتى يربط الأدمن Firebase.</p>':''}`)}
+ openModal(`<h3>${up?'إنشاء حساب':'تسجيل الدخول'}</h3><p>${up?'أنشئ حسابك وابدأ':'أهلاً بعودتك'}</p><form data-form="auth"><input class="pw" name="un" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none">${up?'<input class="pw" name="dn" placeholder="الاسم الظاهر">':''}<input class="pw" name="pw" type="password" placeholder="كلمة السر (6 أحرف على الأقل)" autocomplete="${up?'new-password':'current-password'}"><button class="pbtn">${up?'إنشاء الحساب':'دخول'}</button></form><button class="lnk" data-ax="authmode">${up?'لدي حساب — تسجيل الدخول':'ليس لدي حساب — إنشاء حساب'}</button>${A.mode==='local'?'<p class="note2" style="margin-top:12px">⚠ الوضع المحلي: الحساب والسيرفرات محفوظة على هذا الجهاز فقط حتى يربط الأدمن Firebase.</p>':''}`)}
 function addServerModal(){if(!A.me)return authModal('in');
  openModal(`<h3>سيرفر جديد</h3><p>أنشئ سيرفرك الخاص أو انضم بكود دعوة</p><form data-form="createsrv"><label class="l2">اسم السيرفر<input name="nm" maxlength="40" placeholder="مثلاً: عائلة الأبطال"></label><label class="l2">إيموجي للأيقونة (اختياري)<input name="em" maxlength="4" placeholder="🔥"></label><div class="sws">${SWATCH.map((c,i)=>`<label class="sw" style="background:${c}"><input type="radio" name="color" value="${c}" ${i===0?'checked':''}></label>`).join('')}</div><button class="pbtn">إنشاء السيرفر</button></form><hr><form data-form="joinsrv"><label class="l2">لديك كود دعوة؟<input name="code" placeholder="ABC123" style="direction:ltr;text-align:center;letter-spacing:3px"></label><button class="pbtn" style="background:rgba(255,255,255,.1)">انضمام</button></form>`)}
 function srvMenuModal(){const s=A.servers[A.sid];if(!s)return;
@@ -1161,7 +1163,7 @@ function refreshSettings(){if(A.set.open&&!$('#modal').hidden)openSettings()}
 async function formSubmit(name,f){const v=k=>f.elements[k]?f.elements[k].value.trim():'';
  try{
   if(name==='auth'){const un=v('un').toLowerCase(),pw=f.elements.pw.value;
-   if(!/^[a-z0-9_.]{1,30}$/.test(un))return toast('اسم المستخدم: من حرف واحد إلى 30 (إنجليزي) أو أرقام أو _ .');
+   if(!un)return toast('اكتب اسم المستخدم');
    if(pw.length<6)return toast('كلمة السر 6 أحرف على الأقل');
    if(A.authMode==='up'){await B.signUp(un,pw);await B.set(P.user(B.uid()),{name:v('dn')||un,username:un,avatar:'',createdAt:B.now()})}else await B.signIn(un,pw);
    closeModal();toast('أهلاً بك')}
