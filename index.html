@@ -320,7 +320,11 @@ button.sd-head:hover{background:rgba(255,255,255,.04)}
  .macts{display:flex;top:-12px}
 }
 /* ADMIN */
-.abar{position:fixed;bottom:14px;left:14px;z-index:400;display:flex;gap:6px;background:rgba(14,10,28,.92);border:1px solid rgba(var(--pr),.6);border-radius:16px;padding:6px;backdrop-filter:blur(12px);box-shadow:0 6px 30px rgba(0,0,0,.6)}
+.abar{position:fixed;top:60px;right:10px;z-index:9001;display:flex;flex-direction:column;gap:6px;width:210px;max-height:75vh;overflow:auto;background:rgba(14,10,28,.97);border:1px solid rgba(var(--pr),.6);border-radius:16px;padding:8px;backdrop-filter:blur(12px);box-shadow:0 6px 30px rgba(0,0,0,.7)}
+.hamb{position:fixed;top:10px;right:10px;z-index:9001;width:42px;height:42px;border-radius:12px;background:rgba(14,10,28,.92);border:1px solid rgba(var(--pr),.7);color:#fff;font-size:22px;line-height:1;box-shadow:0 4px 18px rgba(0,0,0,.55)}
+.abar button{text-align:right}
+body.adm .a-rail{padding-top:58px}body.adm .a-top{padding-right:62px}
+.dlg{position:fixed;inset:0;z-index:10050;background:rgba(5,3,14,.8);display:flex;align-items:center;justify-content:center;padding:18px}.dbox{width:min(380px,100%);background:linear-gradient(170deg,#1c1240,#0b0818);border:1px solid rgba(var(--pr),.6);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}.dbox p{margin:0;line-height:1.8}.dbox textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font:inherit}.db{display:flex;gap:10px}.db button{flex:1;padding:11px;border-radius:12px;font-weight:800;color:#fff;background:#7c3aed}.db .no{background:rgba(255,255,255,.12)}
 .abar button{padding:9px 13px;border-radius:11px;font-size:13px;font-weight:700;background:rgba(255,255,255,.07)}
 .abar button.on{background:#7c3aed}
 body.editing [data-t]{outline:1px dashed rgba(250,204,21,.7);outline-offset:2px;cursor:text;min-width:20px}
@@ -1022,7 +1026,7 @@ async function createOfficial(){if(!A.me)return authModal('in');
 function officialAdmin(){introOpen=false;renderIntro();openServer();switchServer('official');
  setTimeout(()=>{
   if(!A.me){authModal('in');toast('سجّل الدخول بحساب المالك: '+ownerUser());return}
-  if(!A.servers.official){if(A.me.username===ownerUser()){if(confirm('تفعيل الرتب والقنوات الخاصة وتعيين حسابك مالكاً للسيرفر الرسمي؟'))createOfficial()}else toast('سجّل الدخول بحساب المالك: '+ownerUser());return}
+  if(!A.servers.official){if(A.me.username===ownerUser()){askC('تفعيل الرتب والقنوات الخاصة وتعيين حسابك مالكاً للسيرفر الرسمي؟').then(ok=>{if(ok)createOfficial()})}else toast('سجّل الدخول بحساب المالك: '+ownerUser());return}
   if(isOwner()||anyManage()){A.set.role=null;openSettings('roles')}else toast('هذا الحساب ليس مالك السيرفر الرسمي')},500)}
 
 /* ---------- renderers ---------- */
@@ -1122,7 +1126,7 @@ async function recalcManage(){const sid=A.sid;const roles=await B.getCol(P.roles
  for(const m of ms){const f=(m.roleIds||[]).some(id=>{const r=roles.find(x=>x.id===id);return r&&r.perms&&(r.perms.admin||r.perms.manageChannels||r.perms.manageRoles||r.perms.kick||r.perms.manageMessages)});
   if(!!m.canManage!==f&&m.id!==(A.servers[sid]&&A.servers[sid].ownerId))await B.update(P.members(sid)+'/'+m.id,{canManage:f}).catch(()=>{})}}
 async function delCol(path){const l=await B.getCol(path);for(const d of l)await B.del(path+'/'+d.id)}
-async function deleteServer(){const sid=A.sid,s=A.servers[sid];if(!s||!confirm('حذف السيرفر نهائياً مع كل قنواته ورسائله؟'))return;
+async function deleteServer(){const sid=A.sid,s=A.servers[sid];if(!s||!await askC('حذف السيرفر نهائياً مع كل قنواته ورسائله؟'))return;
  try{for(const c of A.chans)await delCol(P.msgs(sid,c.id));
   for(const c of A.chans)await B.del(P.chans(sid)+'/'+c.id);
   await delCol(P.roles(sid));if(s.inviteCode)await B.del(P.invite(s.inviteCode)).catch(()=>{});
@@ -1132,7 +1136,7 @@ async function deleteServer(){const sid=A.sid,s=A.servers[sid];if(!s||!confirm('
 
 /* ---------- modals ---------- */
 function authModal(mode){A.authMode=mode||'in';const up=A.authMode==='up';
- openModal(`<h3>${up?'إنشاء حساب':'تسجيل الدخول'}</h3><p>${up?'أنشئ حسابك وابدأ':'أهلاً بعودتك'}</p><form data-form="auth"><input class="pw" name="un" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none">${up?'<input class="pw" name="dn" placeholder="الاسم الظاهر">':''}<input class="pw" name="pw" type="password" placeholder="كلمة السر (6 أحرف على الأقل)" autocomplete="${up?'new-password':'current-password'}"><button class="pbtn">${up?'إنشاء الحساب':'دخول'}</button></form><button class="lnk" data-ax="authmode">${up?'لدي حساب — تسجيل الدخول':'ليس لدي حساب — إنشاء حساب'}</button>${A.mode==='local'?'<p class="note2" style="margin-top:12px">⚠ الوضع المحلي: الحساب والسيرفرات محفوظة على هذا الجهاز فقط حتى يربط الأدمن Firebase.</p>':''}`)}
+ openModal(`<div class="stabs" style="justify-content:center"><button class="${up?'on':''}" data-ax="authmode" ${up?'disabled':''}>إنشاء حساب جديد</button><button class="${up?'':'on'}" data-ax="authmode" ${up?'':'disabled'}>لدي حساب</button></div><h3>${up?'إنشاء حساب':'تسجيل الدخول'}</h3><p>${up?'أنشئ حسابك وابدأ':'أهلاً بعودتك'}</p><form data-form="auth"><input class="pw" name="un" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none">${up?'<input class="pw" name="dn" placeholder="الاسم الظاهر">':''}<input class="pw" name="pw" type="password" placeholder="كلمة السر (6 أحرف على الأقل)" autocomplete="${up?'new-password':'current-password'}"><button class="pbtn">${up?'إنشاء الحساب':'دخول'}</button></form><button class="lnk" data-ax="authmode">${up?'لدي حساب — تسجيل الدخول':'ليس لدي حساب — إنشاء حساب'}</button>${A.mode==='local'?'<p class="note2" style="margin-top:12px">⚠ الوضع المحلي: الحساب والسيرفرات محفوظة على هذا الجهاز فقط حتى يربط الأدمن Firebase.</p>':''}`)}
 function addServerModal(){if(!A.me)return authModal('in');
  openModal(`<h3>سيرفر جديد</h3><p>أنشئ سيرفرك الخاص أو انضم بكود دعوة</p><form data-form="createsrv"><label class="l2">اسم السيرفر<input name="nm" maxlength="40" placeholder="مثلاً: عائلة الأبطال"></label><label class="l2">إيموجي للأيقونة (اختياري)<input name="em" maxlength="4" placeholder="🔥"></label><div class="sws">${SWATCH.map((c,i)=>`<label class="sw" style="background:${c}"><input type="radio" name="color" value="${c}" ${i===0?'checked':''}></label>`).join('')}</div><button class="pbtn">إنشاء السيرفر</button></form><hr><form data-form="joinsrv"><label class="l2">لديك كود دعوة؟<input name="code" placeholder="ABC123" style="direction:ltr;text-align:center;letter-spacing:3px"></label><button class="pbtn" style="background:rgba(255,255,255,.1)">انضمام</button></form>`)}
 function srvMenuModal(){const s=A.servers[A.sid];if(!s)return;
@@ -1246,8 +1250,8 @@ async function axAct(a,el){const d=el.dataset;
  case'settings':A.set.role=null;openSettings('ov');break;
  case'newchan':chanModal(null,d.cat);break;
  case'editchan':chanModal(d.id);break;
- case'delchan':if(!confirm('حذف القناة ورسائلها؟'))break;await delCol(P.msgs(A.sid,d.id));await B.del(P.chans(A.sid)+'/'+d.id);closeModal();break;
- case'auth':authModal('in');break;
+ case'delchan':if(!await askC('حذف القناة ورسائلها؟'))break;await delCol(P.msgs(A.sid,d.id));await B.del(P.chans(A.sid)+'/'+d.id);closeModal();break;
+ case'auth':authModal('up');break;
  case'authmode':authModal(A.authMode==='in'?'up':'in');break;
  case'profile':profileModal();break;
  case'logout':closeModal();await B.signOut();break;
@@ -1260,7 +1264,7 @@ async function axAct(a,el){const d=el.dataset;
  case'reply':{const m=A.msgs.find(x=>x.id===d.id);if(m){A.reply={name:m.name,text:m.text||''};rComp();$('#cin')&&$('#cin').focus()}break}
  case'cancelreply':A.reply=null;rComp();break;
  case'medit':A.edit=d.id;rMsgs();break;
- case'mdel':if(confirm('حذف الرسالة؟'))await B.del(msgPath(d.id));break;
+ case'mdel':if(await askC('حذف الرسالة؟'))await B.del(msgPath(d.id));break;
  case'attach':{const img=await pickImage(900);A.att=img;rComp();break}
  case'rmatt':A.att=null;rComp();break;
  case'send':sendMsg();break;
@@ -1273,10 +1277,10 @@ async function axAct(a,el){const d=el.dataset;
   if(A.pd.j<0)sc.products.push(item);else{item.id=sc.products[A.pd.j].id;item.visible=sc.products[A.pd.j].visible;sc.products[A.pd.j]=item}
   save();closeModal();rMsgs();toast('تم حفظ المنتج');break}
  case'visprod':{if(!isAdmin)break;const pr=cfg.sections[+d.i].products[+d.j];pr.visible=pr.visible===false;save();rMsgs();break}
- case'delprod':if(isAdmin&&confirm('حذف المنتج؟')){cfg.sections[+d.i].products.splice(+d.j,1);save();rMsgs()}break;
+ case'delprod':if(isAdmin&&await askC('حذف المنتج؟')){cfg.sections[+d.i].products.splice(+d.j,1);save();rMsgs()}break;
  case'buy':buyModal(+d.i,+d.j);break;
  case'ovis':{const m=cfg.sections[+d.i].messages[+d.j];m.visible=m.visible===false;save();rMsgs();break}
- case'odel':if(confirm('حذف الرسالة؟')){cfg.sections[+d.i].messages.splice(+d.j,1);save();rMsgs()}break;
+ case'odel':if(await askC('حذف الرسالة؟')){cfg.sections[+d.i].messages.splice(+d.j,1);save();rMsgs()}break;
  case'mdm':closeModal();openDM(d.id,d.n);break;
  case'mcall':closeModal();callUser(d.id,d.n);break;
  case'newdm':dmPicker(false);break;
@@ -1290,9 +1294,9 @@ async function axAct(a,el){const d=el.dataset;
  case'pkimg':{const img=await pickImage(900);A.pp.image=img;pkRender();break}
  case'postlike':{const p=SEC.posts.find(x=>x.id===d.id);if(!p||!A.me)break;const had=(p.likes||[]).includes(A.me.uid);await B.update(OP.posts+'/'+d.id,{likes:had?B.remove(A.me.uid):B.union(A.me.uid)});break}
  case'postfeat':{const p=SEC.posts.find(x=>x.id===d.id);if(p)await B.update(OP.posts+'/'+d.id,{featured:!p.featured});break}
- case'postdel':if(confirm('حذف المنشور؟'))await B.del(OP.posts+'/'+d.id);break;
+ case'postdel':if(await askC('حذف المنشور؟'))await B.del(OP.posts+'/'+d.id);break;
  case'ugctoggle':{const nv=!(A.ugc[d.id]===true);await B.merge(OP.ugc,{[d.id]:nv});toast(nv?'تم السماح للأعضاء بالنشر':'النشر الآن للإدارة فقط');break}
- case'notifdel':if(confirm('حذف الإشعار؟'))await B.del(OP.notifs+'/'+d.id);break;
+ case'notifdel':if(await askC('حذف الإشعار؟'))await B.del(OP.notifs+'/'+d.id);break;
  case'notifperm':try{await Notification.requestPermission()}catch(e){}rMsgs();break;
  case'mplay':{const t=musTracks().find(x=>x.id===d.id);if(t)musPlay(t);break}
  case'mtoggle':musToggle();break;
@@ -1301,7 +1305,7 @@ async function axAct(a,el){const d=el.dataset;
  case'cleave':leaveCall();break;
  case'cmute':callMute();break;
  case'cnew':openModal(`<h3>⏳ مكالمة مؤقتة</h3><p>تُحذف تلقائياً عندما يخرج الجميع</p><form data-form="tmpcall"><label class="l2">اسم المكالمة<input name="nm" maxlength="40" placeholder="مثلاً: سواليف"></label><button class="pbtn">إنشاء ودخول</button></form>`);break;
- case'cdel':if(confirm('حذف هذه المكالمة؟'))await B.del(OP.rooms+'/'+d.id);break;
+ case'cdel':if(await askC('حذف هذه المكالمة؟'))await B.del(OP.rooms+'/'+d.id);break;
  case'callaccept':{await B.del(`users/${A.me.uid}/calls/${d.id}`).catch(()=>{});hideIncoming();joinCall('dm:'+d.pair,d.n,{});break}
  case'calldecline':{await B.update(`users/${A.me.uid}/calls/${d.id}`,{status:'declined'}).catch(()=>{});hideIncoming();break}
  case'req':reqModal();break;
@@ -1309,21 +1313,21 @@ async function axAct(a,el){const d=el.dataset;
  case'dtab':A.dash.tab=d.t;A.dash.view=null;dashRender();break;
  case'duser':A.dash.view=d.id;dashRender();break;
  case'dnotif':A.dash.on=false;openModal(`<h3>🔔 إشعار إلى ${esc(d.n)}</h3>${notifForm('u:'+d.id)}`);break;
- case'dreply':{const r=A.dash.d.reqs.find(x=>x.id===d.id);const t=prompt('اكتب ردك على الطلب:',(r&&r.reply)||'');if(t===null)break;await B.update(OP.reqs+'/'+d.id,{reply:t,status:'done'});r.reply=t;r.status='done';dashRender();break}
+ case'dreply':{const r=A.dash.d.reqs.find(x=>x.id===d.id);const t=await askP('اكتب ردك على الطلب:',(r&&r.reply)||'');if(t===null)break;await B.update(OP.reqs+'/'+d.id,{reply:t,status:'done'});r.reply=t;r.status='done';dashRender();break}
  case'ddone':{const r=A.dash.d.reqs.find(x=>x.id===d.id);const st=r.status==='done'?'new':'done';await B.update(OP.reqs+'/'+d.id,{status:st});r.status=st;dashRender();break}
- case'dreqdel':if(confirm('حذف الطلب؟')){await B.del(OP.reqs+'/'+d.id);A.dash.d.reqs=A.dash.d.reqs.filter(x=>x.id!==d.id);dashRender()}break;
+ case'dreqdel':if(await askC('حذف الطلب؟')){await B.del(OP.reqs+'/'+d.id);A.dash.d.reqs=A.dash.d.reqs.filter(x=>x.id!==d.id);dashRender()}break;
  case'copy':copyText(d.v);break;
  case'stab':A.set.tab=d.t;A.set.role=null;openSettings();break;
  case'rolenew':A.set.role='new';openSettings();break;
  case'roleedit':A.set.role=d.id;openSettings();break;
  case'rolelist':A.set.role=null;openSettings();break;
- case'roledel':if(!confirm('حذف هذا الدور؟'))break;{const sid=A.sid;for(const m of A.members)if((m.roleIds||[]).includes(d.id))await B.update(P.members(sid)+'/'+m.id,{roleIds:B.remove(d.id)});for(const c of A.chans)if((c.allowedRoles||[]).includes(d.id))await B.update(P.chans(sid)+'/'+c.id,{allowedRoles:B.remove(d.id)});await B.del(P.roles(sid)+'/'+d.id);A.set.role=null;await recalcManage();setTimeout(refreshSettings,250)}break;
+ case'roledel':if(!await askC('حذف هذا الدور؟'))break;{const sid=A.sid;for(const m of A.members)if((m.roleIds||[]).includes(d.id))await B.update(P.members(sid)+'/'+m.id,{roleIds:B.remove(d.id)});for(const c of A.chans)if((c.allowedRoles||[]).includes(d.id))await B.update(P.chans(sid)+'/'+c.id,{allowedRoles:B.remove(d.id)});await B.del(P.roles(sid)+'/'+d.id);A.set.role=null;await recalcManage();setTimeout(refreshSettings,250)}break;
  case'roleup':case'roledown':{const l=rolesDesc(),i=l.findIndex(r=>r.id===d.id),j=a==='roleup'?i-1:i+1;if(j<0||j>=l.length)break;const p1=l[i].position||0,p2=l[j].position||0;const q1=p1===p2?p2+(a==='roleup'?1:-1):p2;await B.update(P.roles(A.sid)+'/'+l[i].id,{position:q1});if(p1!==p2)await B.update(P.roles(A.sid)+'/'+l[j].id,{position:p1});setTimeout(refreshSettings,250);break}
  case'mrole':{const m=A.members.find(x=>x.id===d.id);if(!m)break;let ids=(m.roleIds||[]).slice();ids=ids.includes(d.r)?ids.filter(x=>x!==d.r):[...ids,d.r];
   const f=ids.some(id=>{const r=A.roles.find(x=>x.id===id);return r&&r.perms&&(r.perms.admin||r.perms.manageChannels||r.perms.manageRoles||r.perms.kick||r.perms.manageMessages)});
   await B.update(P.members(A.sid)+'/'+m.id,{roleIds:ids,canManage:f});setTimeout(()=>memberModal(m.id),250);break}
- case'kick':if(confirm('طرد هذا العضو؟')){await B.del(P.members(A.sid)+'/'+d.id);closeModal()}break;
- case'leave':if(confirm('مغادرة السيرفر؟')){const sid=A.sid;await B.del(P.members(sid)+'/'+A.me.uid);await B.del(P.joined(A.me.uid)+'/'+sid);closeModal();switchServer('official')}break;
+ case'kick':if(await askC('طرد هذا العضو؟')){await B.del(P.members(A.sid)+'/'+d.id);closeModal()}break;
+ case'leave':if(await askC('مغادرة السيرفر؟')){const sid=A.sid;await B.del(P.members(sid)+'/'+A.me.uid);await B.del(P.joined(A.me.uid)+'/'+sid);closeModal();switchServer('official')}break;
  case'delsrv':deleteServer();break;
  case'srvimg':{const img=await pickImage(200);await B.update(P.server(A.sid),{image:img});setTimeout(refreshSettings,250);break}
  case'srvimgclr':await B.update(P.server(A.sid),{image:''});setTimeout(refreshSettings,250);break;
@@ -1333,9 +1337,17 @@ async function axAct(a,el){const d=el.dataset;
 /* ---------- images ---------- */
 function pickImage(max=1400){return new Promise(res=>{const f=$('#fileIn');f.value='';f.onchange=()=>{const file=f.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let d=c.toDataURL('image/webp',.88);if(!d.startsWith('data:image/webp'))d=file.type==='image/png'&&max<=300?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.88);res(d)};im.onerror=()=>toast('تعذّر قراءة الصورة');im.src=rd.result};rd.readAsDataURL(file)};f.click()})}
 
+
+/* ---------- dialogs (confirm/prompt بديل — بعض المتصفحات تمنع النوافذ الأصلية) ---------- */
+function askDlg(msg,def,isP){return new Promise(res=>{const d=document.createElement('div');d.className='dlg';
+ d.innerHTML=`<div class="dbox"><p>${esc(msg)}</p>${isP?`<textarea rows="3">${esc(def||'')}</textarea>`:''}<div class="db"><button class="ok">تأكيد</button><button class="no">إلغاء</button></div></div>`;
+ document.body.appendChild(d);const t=d.querySelector('textarea');if(t)t.focus();
+ const f=v=>{d.remove();res(v)};d.querySelector('.ok').onclick=()=>f(isP?(t.value):true);d.querySelector('.no').onclick=()=>f(isP?null:false)})}
+const askC=m=>askDlg(m,'',false),askP=(m,d)=>askDlg(m,d,true);
 /* ---------- admin bar ---------- */
-function adminUI(){const b=$('#adminbar');if(!isAdmin){b.innerHTML='';return}
- b.innerHTML=`<div class="abar"><button data-a="panel">⚙ لوحة التحكم</button><button data-a="members">👥 الرتب</button><button data-a="people">📊 الناس</button><button data-a="edit" class="${editMode?'on':''}">✎ تعديل مباشر</button><button data-a="out">خروج</button></div>`}
+let admMenu=false;
+function adminUI(){const b=$('#adminbar');const po=$('#panel')&&!$('#panel').hidden;document.body.classList.toggle('adm',!!isAdmin&&!po);if(!isAdmin||po){b.innerHTML='';return}
+ b.innerHTML=`<button class="hamb" data-a="menu" aria-label="قائمة الأدمن">${admMenu?'✕':'☰'}</button>${admMenu?`<div class="abar"><button data-a="panel">⚙ لوحة التحكم</button><button data-a="members">👥 الرتب</button><button data-a="people">📊 الناس</button><button data-a="edit" class="${editMode?'on':''}">✎ تعديل مباشر</button><button data-a="out">خروج</button></div>`:''}`}
 
 /* ---------- panel ---------- */
 const TABS=[['general','عام'],['images','الصور'],['theme','الألوان'],['nav','القائمة'],['stats','الإحصائيات'],['sections','الأقسام'],['features','المميزات'],['protect','الحماية'],['join','الانضمام'],['intro','الصفحة التعريفية'],['app','التطبيق'],['calls','المكالمات'],['music','الموسيقى'],['sec','الأمان والنسخ']];
@@ -1400,7 +1412,7 @@ async function onAct(a,t){
  if(a==='up'&&i>0)[arr[i-1],arr[i]]=[arr[i],arr[i-1]];
  else if(a==='down'&&i<arr.length-1)[arr[i+1],arr[i]]=[arr[i],arr[i+1]];
  else if(a==='vis')arr[i].visible=arr[i].visible===false;
- else if(a==='del'){if(!confirm('حذف هذا العنصر نهائياً؟'))return;arr.splice(i,1)}
+ else if(a==='del'){if(!await askC('حذف هذا العنصر نهائياً؟'))return;arr.splice(i,1)}
  else if(a==='add'){arr.push(NEW[t.dataset.kind]());openSet.add(t.dataset.p+'.'+(arr.length-1))}
  else if(a==='pass'){const a1=$('#np1').value,a2=$('#np2').value;if(a1.length<4)return toast('كلمة السر قصيرة (4 أحرف على الأقل)');if(a1!==a2)return toast('كلمتا السر غير متطابقتين');cfg.adminHash=await H(a1);save();toast('تم تغيير كلمة السر');panelRender();return}
  else if(a==='fbparse'){const x=($('#fbpaste').value||'');['apiKey','authDomain','projectId','appId','storageBucket','messagingSenderId'].forEach(k=>{const m=x.match(new RegExp(k+'["\']?\\s*:\\s*["\']([^"\']+)["\']'));if(m)cfg.firebase[k]=m[1]});save();toast('تم الحفظ — صدّر نسخة النشر وأعد تحميل الصفحة')}
@@ -1408,7 +1420,7 @@ async function onAct(a,t){
  else if(a==='expPub'){dl('config.json',(()=>{const c=strip(cfg);c.adminHash='';return c})());return}
  else if(a==='expFull'){dl('backup-full.json',cfg);return}
  else if(a==='imp'){const f=$('#jsonIn');f.value='';f.onchange=()=>{const r=new FileReader();r.onload=()=>{try{cfg=merge(clone(DEF),JSON.parse(r.result));save();render();panelRender();toast('تم الاستيراد')}catch(x){toast('ملف غير صالح')}};r.readAsText(f.files[0])};f.click();return}
- else if(a==='reset'){if(!confirm('سيتم حذف كل تعديلاتك في هذا المتصفح. متأكد؟'))return;localStorage.removeItem(KEY);location.reload();return}
+ else if(a==='reset'){if(!await askC('سيتم حذف كل تعديلاتك في هذا المتصفح. متأكد؟'))return;localStorage.removeItem(KEY);location.reload();return}
  save();panelRender();render();if(!$('#srv').hidden)renderServer()}
 
 document.addEventListener('click',async e=>{const t=e.target;
@@ -1416,12 +1428,14 @@ document.addEventListener('click',async e=>{const t=e.target;
  /* admin / panel */
  let el;
  if(el=q('[data-a]')){const a=el.dataset.a;
-  if(a==='panel'){$('#panel').hidden=false;panelRender()}
-  else if(a==='closepanel')$('#panel').hidden=true;
-  else if(a==='members'){officialAdmin()}
-  else if(a==='people'){dashOpen()}
+  admMenu=a==='menu'?!admMenu:false;
+  if(a==='menu')adminUI();
+  else if(a==='panel'){$('#panel').hidden=false;panelRender();adminUI()}
+  else if(a==='closepanel'){$('#panel').hidden=true;adminUI()}
+  else if(a==='members'){adminUI();officialAdmin()}
+  else if(a==='people'){adminUI();dashOpen()}
   else if(a==='edit'){editMode=!editMode;applyEdit();adminUI();if(!$('#srv').hidden)renderServer();toast(editMode?'التعديل المباشر مفعّل: اضغط أي نص أو صورة':'تم إيقاف التعديل المباشر')}
-  else if(a==='out'){isAdmin=false;editMode=false;sessionStorage.removeItem('adm');$('#panel').hidden=true;render();if(!$('#srv').hidden)renderServer()}
+  else if(a==='out'){isAdmin=false;editMode=false;sessionStorage.removeItem('adm');$('#panel').hidden=true;adminUI();render();if(!$('#srv').hidden)renderServer()}
   return}
  if(el=q('[data-tab]')){tab=el.dataset.tab;panelRender();return}
  if(el=q('[data-act]')){e.preventDefault();onAct(el.dataset.act,el);return}
