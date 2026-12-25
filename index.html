@@ -832,10 +832,9 @@ const RULES=`rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
-    function base(sid) { return /databases/$(database)/documents/servers/$(sid); }
-    function isMember(sid) { return signed() && exists(base(sid) + '/members/' + request.auth.uid); }
-    function mgr(sid) { return signed() && (get(base(sid)).data.ownerId == request.auth.uid
-      || get(base(sid) + '/members/' + request.auth.uid).data.canManage == true); }
+    function isMember(sid) { return signed() && exists(/databases/$(database)/documents/servers/$(sid)/members/$(request.auth.uid)); }
+    function mgr(sid) { return signed() && (get(/databases/$(database)/documents/servers/$(sid)).data.ownerId == request.auth.uid
+      || get(/databases/$(database)/documents/servers/$(sid)/members/$(request.auth.uid)).data.canManage == true); }
 
     match /users/{uid} {
       allow read: if signed();
@@ -859,7 +858,7 @@ service cloud.firestore {
     }
     match /invites/{code} {
       allow read: if signed();
-      allow create: if signed() && (mgr(request.resource.data.sid) || get(base(request.resource.data.sid)).data.ownerId == request.auth.uid);
+      allow create: if signed() && (mgr(request.resource.data.sid) || get(/databases/$(database)/documents/servers/$(request.resource.data.sid)).data.ownerId == request.auth.uid);
       allow delete: if signed() && mgr(resource.data.sid);
     }
     match /servers/{sid} {
@@ -873,7 +872,7 @@ service cloud.firestore {
         allow get: if signed() && (request.auth.uid == uid || isMember(sid));
         allow list: if isMember(sid);
         allow create: if signed() && request.auth.uid == uid
-          && (get(base(sid)).data.ownerId == uid
+          && (get(/databases/$(database)/documents/servers/$(sid)).data.ownerId == uid
               || (request.resource.data.canManage == false && request.resource.data.roleIds.size() == 0));
         allow update: if mgr(sid) || (signed() && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','avatar']));
@@ -886,7 +885,7 @@ service cloud.firestore {
       match /posts/{pid} {
         allow read: if isMember(sid);
         allow create: if isMember(sid) && request.resource.data.uid == request.auth.uid
-          && (mgr(sid) || get(base(sid) + '/settings/ugc').data.get(request.resource.data.sec, false) == true);
+          && (mgr(sid) || get(/databases/$(database)/documents/servers/$(sid)/settings/ugc).data.get(request.resource.data.sec, false) == true);
         allow update: if isMember(sid) && (mgr(sid)
           || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']));
         allow delete: if isMember(sid) && (resource.data.uid == request.auth.uid || mgr(sid));
