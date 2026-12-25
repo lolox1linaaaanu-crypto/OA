@@ -510,6 +510,66 @@ body.boot .i-wrap>.i-top,body.boot .i-wrap>.i-user,body.boot .i-wrap>.i-rib{anim
 .callbar{display:flex;align-items:center;gap:6px;padding:9px 10px;background:linear-gradient(90deg,rgba(34,197,94,.22),rgba(34,197,94,.08));border-top:1px solid rgba(74,222,128,.4)}
 .callbar>div{flex:1;min-width:0;display:flex;flex-direction:column}.callbar small{color:#86efac;font-size:11px}
 .callbar button{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.12);font-size:16px}.callbar button.red{background:#dc2626}.callbar button.off{background:#7f1d1d}
+/* ===== call screen ===== */
+#toast{z-index:10100}
+.cv{position:fixed;inset:0;height:100dvh;z-index:9500;background:#0a0812;color:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);direction:ltr;transform:translateY(100%);opacity:0;transition:transform .55s cubic-bezier(.2,1,.3,1),opacity .35s;overflow:hidden}
+.cv.in{transform:none;opacity:1}.cv.hide{pointer-events:none}
+.cv>*{position:relative;z-index:1}.cv .cvbg{position:absolute;z-index:0;inset:0;overflow:hidden}
+.cvbg i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;filter:blur(90px);opacity:.34;animation:cva 16s ease-in-out infinite alternate}
+.cvbg i:nth-child(1){background:#7c3aed;top:-30vmax;left:-20vmax}.cvbg i:nth-child(2){background:#0ea5a4;bottom:-34vmax;right:-24vmax;animation-delay:-6s}.cvbg i:nth-child(3){background:#db2777;top:30%;left:30%;width:40vmax;height:40vmax;opacity:.2;animation-delay:-11s}
+@keyframes cva{from{transform:translate(0,0) scale(1)}to{transform:translate(8vmax,6vmax) scale(1.2)}}
+.cvh{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.cvb{width:46px;height:46px;border-radius:14px;background:rgba(0,0,0,.5);backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;transition:transform .15s,background .2s}.cvb:active{transform:scale(.9)}.cvb svg{width:22px;height:22px}
+.cvb.flip{animation:cvpop .5s cubic-bezier(.2,1.6,.4,1)}
+.cvt{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;background:rgba(0,0,0,.45);border-radius:14px;padding:6px 12px;backdrop-filter:blur(10px)}.cvt b{font-size:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cvt small{color:#86efac;font-size:12px;font-variant-numeric:tabular-nums}
+.cvwv{display:flex;gap:3px;align-items:center;height:22px;opacity:0;transition:opacity .3s}.cv.talk .cvwv{opacity:1}.cvwv s{width:3px;height:6px;border-radius:2px;background:#4ade80;animation:cvb 0.9s ease-in-out infinite}.cvwv s:nth-child(2){animation-delay:.15s}.cvwv s:nth-child(3){animation-delay:.3s}.cvwv s:nth-child(4){animation-delay:.45s}
+@keyframes cvb{0%,100%{height:5px}50%{height:20px}}
+.cvg{flex:1;min-height:0;display:grid;gap:10px;padding:6px 12px 10px;grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);overflow:auto}
+.cvg[data-n="3"],.cvg[data-n="4"]{grid-template-columns:1fr 1fr}.cvg[data-n="3"] .tl:first-child{grid-column:1/-1}
+.cvg[data-n="5"],.cvg[data-n="6"],.cvg[data-n="7"],.cvg[data-n="8"],.cvg[data-n="9"]{grid-template-columns:1fr 1fr;grid-auto-rows:minmax(150px,1fr)}
+@media(min-width:760px){.cvg[data-n="2"]{grid-template-columns:1fr 1fr}.cvg[data-n="3"]{grid-template-columns:repeat(3,1fr)}.cvg[data-n="3"] .tl:first-child{grid-column:auto}}
+.cvg.pin{display:flex;flex-wrap:wrap;align-content:flex-start}.cvg.pin .tl{flex:0 0 calc(33.3% - 7px);height:104px}.cvg.pin .tl.pinned{order:-1;flex:1 1 100%;height:calc(100% - 118px);min-height:200px}
+.tl{--h:260;position:relative;border-radius:28px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0;background:radial-gradient(130% 100% at 25% 0%,hsl(var(--h) 52% 50%),hsl(var(--h) 46% 30%));box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:scale(.55) translateY(40px);transition:transform .6s cubic-bezier(.2,1.35,.3,1) var(--d,0ms),opacity .4s var(--d,0ms),box-shadow .3s}
+.tl.in{opacity:1;transform:none}.tl.out{opacity:0;transform:scale(.6);transition:.3s;pointer-events:none}
+.tl.cvsp{box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 calc(14px + var(--lv,0)*36px) rgba(255,255,255,.55)}
+.tl::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.14) 50%,transparent 70%);transform:translateX(-120%);animation:cvs 6s ease-in-out infinite;pointer-events:none}
+@keyframes cvs{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.tl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;transition:opacity .45s}.tl.cvvid video{opacity:1}.tl.isscr video{object-fit:contain}.tl.mir video{transform:scaleX(-1)}
+.cvav{position:relative;width:min(34vw,128px);height:min(34vw,128px);animation:cvf 5s ease-in-out infinite;transition:opacity .35s,transform .45s}.tl.cvvid .cvav{opacity:0;transform:scale(.5);pointer-events:none}
+@keyframes cvf{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.cvav .cvpic{position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;overflow:hidden;transition:transform .12s,box-shadow .2s;transform:scale(calc(1 + var(--lv,0)*.07))}.cvav .cvpic img{width:100%;height:100%;object-fit:cover}
+.tl.cvsp .cvpic{box-shadow:0 0 0 4px #fff}
+.cvav i{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(255,255,255,.75);opacity:0}.tl.cvsp .w1{animation:cvw 1.3s ease-out infinite}.tl.cvsp .w2{animation:cvw 1.3s .45s ease-out infinite}
+@keyframes cvw{from{transform:scale(1);opacity:.75}to{transform:scale(1.75);opacity:0}}
+.ring{display:none;position:absolute;left:50%;top:50%;width:0;height:0}.ringing .ring{display:block}.ring s{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:3px solid rgba(255,255,255,.6);animation:cvw 1.8s ease-out infinite}.ring s:nth-child(2){animation-delay:.6s}.ring s:nth-child(3){animation-delay:1.2s}
+.ringing .cvav{opacity:.8;animation:cvr 1.2s ease-in-out infinite}@keyframes cvr{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.nm{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;max-width:88%;padding:7px 13px;border-radius:13px;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);font-weight:700;font-size:14px;direction:rtl;white-space:nowrap}
+.nm b{overflow:hidden;text-overflow:ellipsis;font-weight:700}.nm svg{width:16px;height:16px;color:#f87171}.nm .mi,.nm .hi{display:none}.tl.mut .mi{display:block;animation:cvpop .4s cubic-bezier(.2,1.6,.4,1)}.tl.dfn .hi{display:block;animation:cvpop .4s cubic-bezier(.2,1.6,.4,1)}
+.nm .bars{display:none;gap:2px;align-items:flex-end;height:14px}.tl.cvsp .bars{display:flex}.bars s{width:3px;border-radius:2px;background:#4ade80;animation:cvb2 .7s ease-in-out infinite}.bars s:nth-child(2){animation-delay:.12s}.bars s:nth-child(3){animation-delay:.24s}@keyframes cvb2{0%,100%{height:3px}50%{height:13px}}
+.cvbdg{position:absolute;top:12px;left:12px}.cvbdg span{display:inline-block;padding:5px 11px;border-radius:999px;background:rgba(0,0,0,.55);font-size:12px;font-weight:700;animation:cvpop .4s cubic-bezier(.2,1.6,.4,1)}.cvbdg .cn{opacity:.8}
+.pinb{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;display:grid;place-items:center;opacity:.55;transition:.2s;z-index:2}.pinb svg{width:15px;height:15px}.tl.pinned .pinb{opacity:1;background:#fff;color:#111}
+.cv.deaf .cvg{filter:grayscale(.65) brightness(.78)}.cvg{transition:filter .5s}
+.cvbar{margin:0 12px 12px;border-radius:30px;background:rgba(22,20,28,.9);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.09);padding:8px 8px 12px;transform:translateY(130%);transition:transform .65s cubic-bezier(.2,1.2,.3,1) .2s}.cv.in .cvbar{transform:none}
+.cvhd{display:block;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.28);margin:0 auto 12px}
+.cvbtns{display:flex;justify-content:space-between;gap:4px}
+.cb{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;color:#e6e4ee;min-width:0}.cb em{font-style:normal;font-size:10.5px;opacity:.78;white-space:nowrap}
+.cb .ci{width:54px;height:54px;border-radius:19px;background:rgba(255,255,255,.1);display:grid;place-items:center;transition:background .25s,color .25s,transform .15s,box-shadow .25s}.cb .ci svg{width:25px;height:25px}.cb:active .ci{transform:scale(.86)}
+.cb.on .ci{background:#fff;color:#111}.cb[data-b="scr"].on .ci{background:#22c55e;color:#fff;box-shadow:0 0 0 4px rgba(34,197,94,.25)}
+.cb.off .ci{background:rgba(239,68,68,.2);color:#f87171;box-shadow:inset 0 0 0 1.5px rgba(239,68,68,.6)}
+.cb.pop .ci{animation:cvpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes cvpop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+.cb .sl{stroke-dasharray:26;stroke-dashoffset:26;transition:stroke-dashoffset .35s ease}.cb[data-b="cam"]:not(.on) .sl,.cb[data-b="mic"].on .sl,.cb[data-b="deaf"].on .sl{stroke-dashoffset:0}
+.cb.end .ci{background:#dc2626;color:#fff;box-shadow:0 6px 18px rgba(220,38,38,.45)}.cb.end svg{transform:rotate(135deg);transition:transform .4s}.cb.end:active svg{transform:rotate(180deg) scale(.9)}.cb.end em{color:#fca5a5}
+.cvs[hidden]{display:none}.cvs{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;opacity:0;transition:opacity .25s}.cvs.in{opacity:1}
+.cvs .cvsh{width:100%;max-height:70%;overflow:auto;background:#17141f;border-radius:28px 28px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .4s cubic-bezier(.2,1.05,.3,1)}.cvs.in .cvsh{transform:none}
+.cvsh h4{margin:4px 0 10px;font-size:16px;text-align:center}.so{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border-radius:15px;background:rgba(255,255,255,.07);margin:6px 0;color:#fff;font-weight:600;direction:rtl;text-align:start}.so .rd{width:19px;height:19px;border-radius:50%;border:2px solid #7c7a88;flex:none;transition:.2s}.so.on{background:rgba(139,92,246,.22)}.so.on .rd{border-color:#a78bfa;background:radial-gradient(#a78bfa 42%,transparent 48%)}.so.cl{justify-content:center;background:rgba(255,255,255,.12)}
+.sn{padding:10px 6px;font-size:13.5px;line-height:1.8;color:#cfcade;direction:rtl}.sv{display:flex;flex-direction:column;gap:8px;padding:10px 6px;font-size:13.5px;direction:rtl}.sv input{width:100%;accent-color:#8b5cf6}
+#cvmini{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-160%);z-index:9400;display:flex;align-items:center;gap:10px;background:rgba(22,20,28,.96);border:1px solid rgba(74,222,128,.55);border-radius:999px;padding:6px 8px 6px 16px;box-shadow:0 10px 34px rgba(0,0,0,.55);transition:transform .5s cubic-bezier(.2,1.3,.3,1);color:#fff;max-width:76vw;direction:rtl}#cvmini.in{transform:translate(-50%,0)}
+#cvmini .dot{width:10px;height:10px;border-radius:50%;background:#22c55e;flex:none;animation:cvd 1.4s ease-out infinite}@keyframes cvd{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}100%{box-shadow:0 0 0 12px rgba(34,197,94,0)}}
+#cvmini div{display:flex;flex-direction:column;min-width:0;cursor:pointer}#cvmini b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cvmini small{font-size:11px;color:#86efac}
+#cvmini button{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;color:#fff;flex:none}#cvmini button svg{width:17px;height:17px}#cvmini .off{background:#7f1d1d;color:#fca5a5}
+@media(prefers-reduced-motion:reduce){.cv *,.cv{animation:none!important}}
+#cvmini .sl{stroke-dasharray:26;stroke-dashoffset:26}#cvmini .off .sl{stroke-dashoffset:0}
+
 .musbar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:rgba(var(--pr),.18);border-top:1px solid rgba(var(--pr),.4);font-size:13px}
 .musbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.musbar button{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.12)}
 .musyt{position:fixed;bottom:0;left:0;width:2px;height:2px;opacity:.01;border:0;pointer-events:none}
@@ -1310,10 +1370,10 @@ async function axAct(a,el){const d=el.dataset;
  case'mstop':musStop();break;
  case'cjoin':joinCall(d.id,d.n,{temp:!!d.t});break;
  case'cleave':leaveCall();break;
- case'cmute':callMute();break;
+ case'cmute':callMute();break;case'ccam':callCam();break;case'cscr':callScreen();break;case'cdeaf':callDeafen();break;case'cout':cvOutSheet();break;case'csink':cvSink(d.id);break;case'cflip':callFlip();break;case'cmin':cvMin(true);break;case'cmax':cvMin(false);break;case'cpin':cvPin(d.id);break;
  case'cnew':openModal(`<h3>⏳ مكالمة مؤقتة</h3><p>تُحذف تلقائياً عندما يخرج الجميع</p><form data-form="tmpcall"><label class="l2">اسم المكالمة<input name="nm" maxlength="40" placeholder="مثلاً: سواليف"></label><button class="pbtn">إنشاء ودخول</button></form>`);break;
  case'cdel':if(await askC('حذف هذه المكالمة؟'))await B.del(OP.rooms+'/'+d.id);break;
- case'callaccept':{await B.del(`users/${A.me.uid}/calls/${d.id}`).catch(()=>{});hideIncoming();joinCall('dm:'+d.pair,d.n,{});break}
+ case'callaccept':{await B.del(`users/${A.me.uid}/calls/${d.id}`).catch(()=>{});hideIncoming();joinCall('dm:'+d.pair,d.n,{other:d.id});break}
  case'calldecline':{await B.update(`users/${A.me.uid}/calls/${d.id}`,{status:'declined'}).catch(()=>{});hideIncoming();break}
  case'req':reqModal();break;
  case'dash':dashOpen();break;
@@ -1613,7 +1673,7 @@ function musicHtml(){const tr=musTracks(),cur=MUS.cur;let h='<div class="sbox mu
 const musBarHtml=()=>MUS.cur?`<div class="musbar"><span>🎵 ${esc(MUS.cur.title||'')}</span><button data-ax="mtoggle">${MUS.playing?'⏸':'▶'}</button><button data-ax="mstop">⏹</button></div>`:'';
 
 /* ---------- real voice calls (WebRTC mesh, signalling through the backend) ---------- */
-const CALL={room:null,name:'',stream:null,pcs:{},aud:{},un:[],muted:false,hb:null,peers:[],iceQ:{},ring:false,ringPath:'',ringUn:null,ringT:null,base:'',at:0,temp:false};
+const CALL={deaf:false,preMute:false,camTrack:null,scrTrack:null,vtrack:null,lv:null,rv:{},an:{},ac:null,min:false,pin:'',other:'',sink:'',vol:1,facing:'user',raf:0,seen:null,room:null,name:'',stream:null,pcs:{},aud:{},un:[],muted:false,hb:null,peers:[],iceQ:{},ring:false,ringPath:'',ringUn:null,ringT:null,base:'',at:0,temp:false};
 const CV={un:[],peers:{},rooms:[],pw:{}};
 const handled=new Set();
 const callBase=r=>String(r).startsWith('dm:')?`dms/${String(r).slice(3)}`:`${OP.rooms}/${r}`;
@@ -1627,16 +1687,16 @@ function syncRoomWatches(){const ids=roomsAll().map(r=>r.id);
  Object.keys(CV.pw).forEach(id=>{if(!ids.includes(id)){CV.pw[id]();delete CV.pw[id];delete CV.peers[id]}});
  ids.forEach(id=>{if(CV.pw[id])return;CV.pw[id]=B.watch(callBase(id)+'/peers',{},l=>{const sig=l.map(p=>p.id+(p.muted?'m':'')+(fresh(p)?'':'x')).join();if(CV.peers[id]&&CV.peers[id].sig===sig)return;CV.peers[id]={l,sig};if(SEC.t==='calls')rMsgs()})})}
 function stopCallWatch(){CV.un.forEach(f=>f&&f());CV.un=[];Object.values(CV.pw).forEach(f=>f&&f());CV.pw={};CV.peers={};CV.rooms=[]}
-function callUI(){rSide();if(SEC.t==='calls')rMsgs();if(A.sid==='dm')rTop()}
+function callUI(){rSide();if(SEC.t==='calls')rMsgs();if(A.sid==='dm')rTop();cvRender()}
 async function joinCall(room,name,opts){
  if(!A.me)return authModal('in');if(CALL.room===room)return;
  if(CALL.room)await leaveCall(true);
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.RTCPeerConnection)return toast('المتصفح لا يدعم المكالمات الصوتية — استخدم Chrome أو Safari حديث، والموقع لازم يكون على https');
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}catch(e){return toast('لازم تسمح للميكروفون عشان تدخل المكالمة')}
  const me=A.me.uid,base=callBase(room);
- Object.assign(CALL,{room,name,stream,pcs:{},aud:{},muted:false,peers:[],iceQ:{},base,at:Date.now(),temp:!!(opts&&opts.temp),ring:false,ringPath:''});handled.clear();
+ Object.assign(CALL,{room,name,stream,pcs:{},aud:{},muted:false,deaf:false,preMute:false,camTrack:null,scrTrack:null,vtrack:null,lv:null,rv:{},an:{},min:false,pin:'',other:(opts&&opts.other)||'',facing:'user',peers:[],iceQ:{},base,at:Date.now(),temp:!!(opts&&opts.temp),ring:false,ringPath:''});handled.clear();cvAudioInit();
  try{const old=await B.getCol(base+'/signals',{where:['to',me]});for(const s of old)await B.del(base+'/signals/'+s.id).catch(()=>{});
-  await B.set(base+'/peers/'+me,{uid:me,name:myName(),at:CALL.at,ts:Date.now(),muted:false})}
+  await B.set(base+'/peers/'+me,{uid:me,name:myName(),at:CALL.at,ts:Date.now(),muted:false,deaf:false,cam:false,scr:false})}
  catch(e){await leaveCall(true);return toast(errMsg(e))}
  CALL.un.push(B.watch(base+'/peers',{},l=>callPeers(l)));
  CALL.un.push(B.watch(base+'/signals',{where:['to',me]},l=>l.forEach(callSignal)));
@@ -1649,8 +1709,11 @@ function callPeers(l){if(!CALL.room||!A.me)return;const me=A.me.uid;CALL.peers=l
  callUI()}
 function makePC(id,init){const base=CALL.base,me=A.me.uid;const pc=new RTCPeerConnection({iceServers:iceServers()});pc._init=init;CALL.pcs[id]=pc;CALL.iceQ[id]=CALL.iceQ[id]||[];
  CALL.stream.getTracks().forEach(t=>pc.addTrack(t,CALL.stream));
+ if(init){try{pc._vs=pc.addTransceiver('video',{direction:'sendrecv',streams:[CALL.stream]}).sender;if(CALL.vtrack)pc._vs.replaceTrack(CALL.vtrack).catch(()=>{})}catch(e){}}
  pc.onicecandidate=e=>{if(e.candidate)sendSig(base,me,id,'ice',e.candidate.toJSON())};
- pc.ontrack=e=>{let a=CALL.aud[id];if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a);CALL.aud[id]=a}a.srcObject=e.streams[0];const pr=a.play();pr&&pr.catch&&pr.catch(()=>{})};
+ pc.ontrack=e=>{const t=e.track;if(t.kind==='audio'){let a=CALL.aud[id];if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a);CALL.aud[id]=a}
+  const ms=new MediaStream([t]);a.srcObject=ms;a.muted=CALL.deaf;a.volume=CALL.vol;if(CALL.sink&&a.setSinkId)a.setSinkId(CALL.sink).catch(()=>{});const pr=a.play();pr&&pr.catch&&pr.catch(()=>{});cvWatch(id,ms)}
+  else if(t.kind==='video'){CALL.rv[id]=new MediaStream([t]);callUI()}};
  pc.onconnectionstatechange=()=>{CALL.cs=CALL.cs||{};CALL.cs[id]=pc.connectionState;if(pc.connectionState==='failed'){try{pc.restartIce&&pc.restartIce()}catch(e){}}callUI()};
  if(init)pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>sendSig(base,me,id,'offer',{type:pc.localDescription.type,sdp:pc.localDescription.sdp})).catch(console.warn);
  return pc}
@@ -1663,35 +1726,158 @@ async function callSignal(s){if(!CALL.room||handled.has(s.id))return;handled.add
   if(s.type==='offer'){let pc=CALL.pcs[id];
    if(pc&&!pc._init&&pc.remoteDescription){closePeer(id);pc=null}
    if(!pc)pc=makePC(id,false);
-   await pc.setRemoteDescription(d);await flushIce(id);const an=await pc.createAnswer();await pc.setLocalDescription(an);
+   await pc.setRemoteDescription(d);await cvAnswerVideo(pc);await flushIce(id);const an=await pc.createAnswer();await pc.setLocalDescription(an);
    sendSig(base,me,id,'answer',{type:pc.localDescription.type,sdp:pc.localDescription.sdp})}
   else if(s.type==='answer'){const pc=CALL.pcs[id];if(pc&&pc.signalingState==='have-local-offer'){await pc.setRemoteDescription(d);await flushIce(id)}}
   else if(s.type==='ice'){const pc=CALL.pcs[id];if(pc&&pc.remoteDescription)await pc.addIceCandidate(d).catch(()=>{});else(CALL.iceQ[id]=CALL.iceQ[id]||[]).push(d)}
  }catch(e){console.warn('signal',e)}}
 function closePeer(id){const pc=CALL.pcs[id];if(pc){pc.onicecandidate=pc.ontrack=pc.onconnectionstatechange=null;try{pc.close()}catch(e){}delete CALL.pcs[id]}
- const a=CALL.aud[id];if(a){a.srcObject=null;a.remove();delete CALL.aud[id]}}
+ const a=CALL.aud[id];if(a){a.srcObject=null;a.remove();delete CALL.aud[id]}delete CALL.rv[id];cvUnwatch(id)}
 async function leaveCall(silent){if(!CALL.room)return;const room=CALL.room,base=CALL.base,me=A.me&&A.me.uid,temp=CALL.temp,rp=CALL.ringPath;
  clearInterval(CALL.hb);CALL.un.forEach(f=>f&&f());CALL.un=[];Object.keys(CALL.pcs).forEach(closePeer);
  if(CALL.stream)CALL.stream.getTracks().forEach(t=>t.stop());
- clearTimeout(CALL.ringT);if(CALL.ringUn){CALL.ringUn();CALL.ringUn=null}
+ cvTeardown();clearTimeout(CALL.ringT);if(CALL.ringUn){CALL.ringUn();CALL.ringUn=null}
  Object.assign(CALL,{room:null,stream:null,peers:[],ring:false,ringPath:'',cs:{}});handled.clear();
  if(!silent)callUI();else rSide();
  try{if(rp)await B.del(rp).catch(()=>{});
   if(me){await B.del(base+'/peers/'+me).catch(()=>{});
    if(temp){const l=await B.getCol(base+'/peers');if(!l.some(fresh))await B.del(OP.rooms+'/'+room).catch(()=>{})}}}catch(e){}
  if(!silent)toast('غادرت المكالمة')}
-function callMute(){if(!CALL.room)return;CALL.muted=!CALL.muted;CALL.stream.getAudioTracks().forEach(t=>t.enabled=!CALL.muted);B.update(CALL.base+'/peers/'+A.me.uid,{muted:CALL.muted}).catch(()=>{});callUI()}
 function callBarHtml(){if(!CALL.room)return'';const n=CALL.peers.filter(fresh).length;
- return`<div class="callbar"><div><b>🎙 ${esc(CALL.name)}</b><small>${n} في المكالمة${CALL.ring?' · يرن…':''}</small></div><button data-ax="cmute" class="${CALL.muted?'off':''}">${CALL.muted?'🔇':'🎙'}</button><button data-ax="cleave" class="red">📴</button></div>`}
+ return`<div class="callbar"><div data-ax="cmax" style="cursor:pointer"><b>🎙 ${esc(CALL.name)}</b><small>${n} في المكالمة${CALL.ring?' · يرن…':''}</small></div><button data-ax="cmute" class="${CALL.muted?'off':''}">${CALL.muted?'🔇':'🎙'}</button><button data-ax="cleave" class="red">📴</button></div>`}
 function callsHtml(){if(!A.me)return needLogin();if(!offReady())return noOff();
  const mgr=offMgr();
  let h=`<div class="sbox"><div class="sbar"><b>🎙 غرف المكالمات الصوتية</b><button class="btn2" data-ax="cnew">＋ مكالمة مؤقتة</button></div><div class="note2">اضغط «انضمام» وسمح للميكروفون — المكالمة صوتية مباشرة بين الأعضاء. للاتصال بصديق بشكل خاص افتح الرسائل الخاصة 💬 أو ملفه.</div></div><div class="rooms">`;
  h+=roomsAll().map(r=>{const ps=freshPeers(r.id),locked=r.kind==='admin'&&!mgr,here=CALL.room===r.id;
   return`<div class="room${here?' here':''}${locked?' lock':''}"><div class="rh">${icon(r.icon)}<div><b>${esc(r.name)}</b><small>${r.kind==='admin'?'🛡 للإدارة فقط':r.kind==='temp'?'⏳ مؤقتة — تُحذف عند خروج الجميع':esc(r.desc||'مفتوحة للجميع')}</small></div></div><div class="rp">${ps.map(p=>`<span class="pp${p.muted?' m':''}" title="${esc(p.name)}">${av(p.name,peerAv(p.uid||p.id),'sm')}</span>`).join('')||'<small class="note2">فارغة</small>'}</div>${ps.length?`<small class="note2">${ps.map(p=>esc(p.name)).join('، ')}</small>`:''}<div class="ra">${here?`<button class="btn2 red" data-ax="cleave">مغادرة</button>`:locked?'<button class="btn2" disabled>🔒 مغلقة</button>':`<button class="btn2" data-ax="cjoin" data-id="${esc(r.id)}" data-n="${esc(r.name)}" data-t="${r.kind==='temp'?1:''}">انضمام</button>`}${r.kind==='temp'&&(mgr||r.by===A.me.uid)?`<button class="btn2 red" data-ax="cdel" data-id="${esc(r.id)}">حذف</button>`:''}</div></div>`}).join('');
  return h+'</div>'}
+/* ---------- call screen (Discord-style): camera, screen share, deafen, audio output ---------- */
+const CVI={
+ mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+ cam:'<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+ scr:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m9 11 3-3 3 3M12 8v6"/>',
+ hp:'<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+ vol:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+ end:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+ dn:'<path d="m6 9 6 6 6-6"/>',
+ flip:'<path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15 6.7l3-2.7"/><path d="M16 16h5v5"/>',
+ pin:'<path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3-1-7z"/>'};
+const cvSvg=(k,slash)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CVI[k]}${slash?'<path class="sl" d="M3 3l18 18"/>':''}</svg>`;
+const cvHue=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))%360;return h};
+const cvFmt=ms=>{const s=Math.max(0,Math.floor(ms/1000)),m=Math.floor(s/60);return String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function cvAudioInit(){try{const ac=new(window.AudioContext||window.webkitAudioContext)();CALL.ac=ac;ac.resume&&ac.resume();cvWatch('me',CALL.stream)}catch(e){}}
+function cvWatch(id,stream){if(!CALL.ac||!stream||!stream.getAudioTracks().length)return;cvUnwatch(id);
+ try{const an=CALL.ac.createAnalyser();an.fftSize=256;const src=CALL.ac.createMediaStreamSource(stream);src.connect(an);CALL.an[id]={an,src,buf:new Uint8Array(an.fftSize),n:0,lv:0}}catch(e){}}
+function cvUnwatch(id){const o=CALL.an[id];if(o){try{o.src.disconnect()}catch(e){}delete CALL.an[id]}}
+function cvTone(a,b,v){try{const ac=CALL.ac;if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='sine';o.frequency.setValueAtTime(a,t);if(b)o.frequency.exponentialRampToValueAtTime(b,t+.14);g.gain.setValueAtTime(v||.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.22)}catch(e){}}
+const cvBuzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
+function cvLoop(){const el=$('#cv');if(!el||!CALL.room){CALL.raf=0;return}
+ const t=performance.now();if(t-(CALL.lt||0)>60){CALL.lt=t;let any=false;
+  Object.keys(CALL.an).forEach(id=>{const o=CALL.an[id];o.an.getByteTimeDomainData(o.buf);let s=0;for(let i=0;i<o.buf.length;i++){const v=(o.buf[i]-128)/128;s+=v*v}
+   const rms=Math.sqrt(s/o.buf.length);let lv=Math.min(1,rms*5);if(id==='me'&&CALL.muted)lv=0;o.lv=o.lv*.55+lv*.45;
+   const tile=el.querySelector(`.tl[data-id="${id==='me'?(A.me&&A.me.uid):id}"]`);if(!tile)return;
+   tile.style.setProperty('--lv',o.lv.toFixed(2));if(o.lv>.08){o.n=Math.min(6,o.n+1)}else o.n=Math.max(0,o.n-1);
+   const sp=o.n>=2;tile.classList.toggle('cvsp',sp);if(sp)any=true});
+  el.classList.toggle('talk',any);const tm=el.querySelector('.cvt small');if(tm&&!CALL.ring)tm.dataset.t=cvFmt(Date.now()-CALL.at);
+  const mm=$('#cvmini small');if(mm)mm.textContent=CALL.ring?'يرن…':cvFmt(Date.now()-CALL.at);
+  if(tm&&!CALL.ring)tm.textContent=tm.dataset.t}
+ CALL.raf=requestAnimationFrame(cvLoop)}
+function cvPeerList(){const me=A.me.uid;const l=[];const mine=CALL.peers.find(p=>p.id===me)||{};
+ l.push({id:me,me:1,name:myName()||'أنا',avatar:(A.prof&&A.prof.avatar)||peerAv(me),muted:CALL.muted,deaf:CALL.deaf,cam:!!CALL.camTrack,scr:!!CALL.scrTrack});
+ CALL.peers.filter(p=>p.id!==me&&fresh(p)).forEach(p=>l.push({id:p.id,name:p.name||'—',avatar:peerAv(p.uid||p.id),muted:!!p.muted,deaf:!!p.deaf,cam:!!p.cam,scr:!!p.scr,cs:(CALL.cs||{})[p.id]}));
+ if(CALL.ring&&CALL.other&&!l.some(x=>x.id===CALL.other))l.push({id:CALL.other,name:CALL.name,avatar:peerAv(CALL.other),ringing:1});
+ return l}
+function cvBuild(){const el=document.createElement('div');el.id='cv';el.className='cv';
+ el.innerHTML=`<div class="cvbg"><i></i><i></i><i></i></div><div class="cvh"><button class="cvb" data-ax="cmin" aria-label="تصغير">${cvSvg('dn')}</button><div class="cvt"><b></b><small>00:00</small></div><div class="cvwv" aria-hidden="true"><s></s><s></s><s></s><s></s></div><button class="cvb" data-ax="cout" aria-label="مخرج الصوت">${cvSvg('vol')}</button></div><div class="cvg"></div>
+ <div class="cvbar"><i class="cvhd"></i><div class="cvbtns">
+  <button class="cb" data-b="cam" data-ax="ccam"><span class="ci">${cvSvg('cam',1)}</span><em>كاميرا</em></button>
+  <button class="cb" data-b="mic" data-ax="cmute"><span class="ci">${cvSvg('mic',1)}</span><em>كتم</em></button>
+  <button class="cb" data-b="scr" data-ax="cscr"><span class="ci">${cvSvg('scr')}</span><em>شاشة</em></button>
+  <button class="cb" data-b="deaf" data-ax="cdeaf"><span class="ci">${cvSvg('hp',1)}</span><em>أصم</em></button>
+  <button class="cb" data-b="out" data-ax="cout"><span class="ci">${cvSvg('vol')}</span><em>الصوت</em></button>
+  <button class="cb end" data-b="end" data-ax="cleave"><span class="ci">${cvSvg('end')}</span><em>إنهاء</em></button></div></div><div class="cvs" hidden></div>`;
+ document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('in'));return el}
+function cvRender(){if(!CALL.room||!A.me){cvDestroy();return}
+ let el=$('#cv');if(!el){if(CALL.min){cvMini();return}el=cvBuild();}
+ el.classList.toggle('deaf',CALL.deaf);el.classList.toggle('hide',!!CALL.min);
+ if(CALL.min)cvMini();else{const m=$('#cvmini');if(m)m.remove()}
+ el.querySelector('.cvt b').textContent=CALL.name||'مكالمة';if(CALL.ring)el.querySelector('.cvt small').textContent='يرن…';
+ const list=cvPeerList(),g=el.querySelector('.cvg');
+ const ids=new Set(list.map(x=>x.id));const old=new Set(CALL.seen||[]);
+ list.forEach(x=>{if(!old.has(x.id)&&CALL.seen&&!x.me&&!x.ringing)cvTone(520,780)});
+ (CALL.seen||[]).forEach(id=>{if(!ids.has(id)&&id!==A.me.uid&&id!==CALL.other)cvTone(620,360)});
+ CALL.seen=[...ids];
+ g.querySelectorAll('.tl').forEach(t=>{if(!ids.has(t.dataset.id)&&!t.classList.contains('out')){t.classList.add('out');setTimeout(()=>t.remove(),320)}});
+ let i=0;list.forEach(x=>{let t=g.querySelector(`.tl[data-id="${x.id}"]:not(.out)`);
+  if(!t){t=document.createElement('div');t.className='tl';t.dataset.id=x.id;t.style.setProperty('--h',cvHue(x.id));t.style.setProperty('--d',(i*70)+'ms');
+   t.innerHTML=`<video playsinline autoplay muted></video><div class="cvav"><i class="w1"></i><i class="w2"></i><span class="cvpic"></span></div><div class="ring"><s></s><s></s><s></s></div><button class="pinb" data-ax="cpin" data-id="${esc(x.id)}" aria-label="تثبيت">${cvSvg('pin')}</button><div class="nm"><span class="mi">${cvSvg('mic',1)}</span><span class="hi">${cvSvg('hp',1)}</span><b></b><span class="bars"><s></s><s></s><s></s></span></div><div class="cvbdg"></div>`;
+   g.appendChild(t);requestAnimationFrame(()=>t.classList.add('in'))}
+  const av=t.querySelector('.cvpic');const sig=(x.avatar||'')+'|'+x.name;if(av.dataset.s!==sig){av.dataset.s=sig;av.innerHTML=x.avatar?`<img src="${esc(x.avatar)}" alt="">`:esc((x.name||'?').trim()[0]||'?')}
+  const nb=t.querySelector('.nm b');const nt=x.name+(x.me?' (أنت)':'');if(nb.textContent!==nt)nb.textContent=nt;
+  t.classList.toggle('mut',!!x.muted);t.classList.toggle('dfn',!!x.deaf);t.classList.toggle('ringing',!!x.ringing);t.classList.toggle('me',!!x.me);
+  const vid=x.cam||x.scr;t.classList.toggle('cvvid',!!vid);t.classList.toggle('isscr',!!x.scr);t.classList.toggle('mir',!!(x.me&&x.cam&&!x.scr&&CALL.facing==='user'));
+  t.querySelector('.cvbdg').innerHTML=x.ringing?'<span>📞 يرن…</span>':x.scr?'<span>🖥 يشارك الشاشة</span>':x.cs&&x.cs!=='connected'&&x.cs!=='new'?'<span class="cn">… يتصل</span>':'';
+  const v=t.querySelector('video');const src=x.me?CALL.lv:CALL.rv[x.id];
+  if(vid&&src){if(v.srcObject!==src){v.srcObject=src;v.play&&v.play().catch(()=>{})}}else if(v.srcObject&&!vid){v.srcObject=null}
+  t.classList.toggle('pinned',CALL.pin===x.id);i++});
+ g.dataset.n=list.length;g.classList.toggle('pin',!!CALL.pin&&ids.has(CALL.pin));if(CALL.pin&&!ids.has(CALL.pin))CALL.pin='';
+ const st={cam:!!CALL.camTrack,mic:CALL.muted,scr:!!CALL.scrTrack,deaf:CALL.deaf,out:false};
+ el.querySelectorAll('.cb').forEach(b=>{const k=b.dataset.b;if(k==='end')return;const on=!!st[k];if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+  b.classList.toggle('off',k==='mic'||k==='deaf'?on:false)});
+ el.querySelector('[data-b="mic"] em').textContent=CALL.muted?'إلغاء الكتم':'كتم';el.querySelector('[data-b="cam"] em').textContent=CALL.camTrack?'إيقاف':'كاميرا';el.querySelector('[data-b="scr"] em').textContent=CALL.scrTrack?'إيقاف':'شاشة';el.querySelector('[data-b="deaf"] em').textContent=CALL.deaf?'إلغاء':'أصم';
+ const hb=el.querySelector('.cvh');let fl=hb.querySelector('[data-ax="cflip"]');
+ if(CALL.camTrack&&!CALL.scrTrack&&navigator.mediaDevices&&navigator.mediaDevices.enumerateDevices){if(!fl){fl=document.createElement('button');fl.className='cvb flip';fl.dataset.ax='cflip';fl.setAttribute('aria-label','قلب الكاميرا');fl.innerHTML=cvSvg('flip');hb.insertBefore(fl,hb.querySelector('.cvwv'))}}else if(fl)fl.remove();
+ if(!CALL.raf)CALL.raf=requestAnimationFrame(cvLoop)}
+function cvMini(){let m=$('#cvmini');if(!m){m=document.createElement('div');m.id='cvmini';m.innerHTML=`<span class="dot"></span><div data-ax="cmax"><b></b><small>00:00</small></div><button data-ax="cmute" class="mm"></button><button data-ax="cmax" class="mx">⤢</button>`;document.body.appendChild(m);requestAnimationFrame(()=>m.classList.add('in'))}
+ m.querySelector('b').textContent=CALL.name||'مكالمة';const b=m.querySelector('.mm');b.innerHTML=cvSvg('mic',1);b.classList.toggle('off',CALL.muted);
+ if(!CALL.raf)CALL.raf=requestAnimationFrame(cvLoop)}
+function cvMin(on){CALL.min=!!on;const el=$('#cv');if(on){if(el){el.classList.remove('in');el.classList.add('hide')}cvOutClose();cvMini()}else{const m=$('#cvmini');if(m){m.classList.remove('in');setTimeout(()=>m.remove(),250)}if(el){el.classList.remove('hide');requestAnimationFrame(()=>el.classList.add('in'))}else cvRender()}}
+function cvPin(id){CALL.pin=CALL.pin===id?'':id;cvRender()}
+function cvDestroy(){const el=$('#cv'),m=$('#cvmini');cancelAnimationFrame(CALL.raf);CALL.raf=0;if(m)m.remove();if(el){el.classList.remove('in');el.classList.add('bye');setTimeout(()=>el.remove(),380)}CALL.seen=null}
+function cvTeardown(){[CALL.camTrack,CALL.scrTrack].forEach(t=>{try{t&&t.stop()}catch(e){}});Object.keys(CALL.an).forEach(cvUnwatch);if(CALL.ac){try{CALL.ac.close()}catch(e){}}
+ Object.assign(CALL,{camTrack:null,scrTrack:null,vtrack:null,lv:null,rv:{},an:{},ac:null,deaf:false,preMute:false,muted:false,pin:'',min:false,other:'',facing:'user'});cvDestroy()}
+function cvApplyVideo(){CALL.vtrack=CALL.scrTrack||CALL.camTrack||null;CALL.lv=CALL.vtrack?new MediaStream([CALL.vtrack]):null;
+ Object.values(CALL.pcs).forEach(pc=>{if(pc._vs)pc._vs.replaceTrack(CALL.vtrack).catch(()=>{})});
+ if(CALL.room)B.update(CALL.base+'/peers/'+A.me.uid,{cam:!!CALL.camTrack,scr:!!CALL.scrTrack}).catch(()=>{});callUI()}
+async function cvAnswerVideo(pc){if(pc._vs)return;const t=pc.getTransceivers().find(x=>x.receiver&&x.receiver.track&&x.receiver.track.kind==='video');
+ if(t){try{t.direction='sendrecv'}catch(e){}pc._vs=t.sender;if(CALL.vtrack)await t.sender.replaceTrack(CALL.vtrack).catch(()=>{})}}
+async function callCam(){if(!CALL.room)return;
+ if(CALL.camTrack){CALL.camTrack.stop();CALL.camTrack=null;cvBuzz();cvTone(480,320);return cvApplyVideo()}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast('المتصفح لا يدعم الكاميرا');
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:CALL.facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}},audio:false});
+  const t=s.getVideoTracks()[0];try{t.contentHint='motion'}catch(e){}t.onended=()=>{if(CALL.camTrack===t){CALL.camTrack=null;cvApplyVideo()}};CALL.camTrack=t;cvBuzz();cvTone(420,640);cvApplyVideo()}
+ catch(e){toast('لازم تسمح للكاميرا من إعدادات المتصفح')}}
+async function callFlip(){if(!CALL.camTrack)return;CALL.facing=CALL.facing==='user'?'environment':'user';const old=CALL.camTrack;
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:CALL.facing},width:{ideal:640},height:{ideal:480}},audio:false});old.stop();const t=s.getVideoTracks()[0];t.onended=()=>{if(CALL.camTrack===t){CALL.camTrack=null;cvApplyVideo()}};CALL.camTrack=t;cvApplyVideo()}
+ catch(e){CALL.facing=CALL.facing==='user'?'environment':'user';toast('تعذر قلب الكاميرا')}}
+async function callScreen(){if(!CALL.room)return;
+ if(CALL.scrTrack){CALL.scrTrack.stop();CALL.scrTrack=null;cvBuzz();cvTone(480,320);return cvApplyVideo()}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)return toast('مشاركة الشاشة غير مدعومة في متصفح الآيفون (قيد من Apple). تشتغل من الكمبيوتر أو من أندرويد بمتصفح Chrome');
+ try{const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30},width:{max:1920},height:{max:1080}},audio:false});
+  const t=s.getVideoTracks()[0];try{t.contentHint='detail'}catch(e){}t.onended=()=>{if(CALL.scrTrack===t){CALL.scrTrack=null;cvApplyVideo()}};CALL.scrTrack=t;cvBuzz();cvTone(420,700);cvApplyVideo()}
+ catch(e){if(e&&e.name!=='NotAllowedError')toast('تعذر بدء مشاركة الشاشة')}}
+function cvApplyAudio(){const m=CALL.muted;CALL.stream.getAudioTracks().forEach(t=>t.enabled=!m);Object.values(CALL.aud).forEach(a=>{a.muted=CALL.deaf;a.volume=CALL.vol});
+ B.update(CALL.base+'/peers/'+A.me.uid,{muted:CALL.muted,deaf:CALL.deaf}).catch(()=>{});callUI()}
+function callMute(){if(!CALL.room)return;cvBuzz();
+ if(CALL.deaf){CALL.deaf=false;CALL.muted=false;cvTone(520,760)}else{CALL.muted=!CALL.muted;CALL.muted?cvTone(520,320):cvTone(360,560)}cvApplyAudio()}
+function callDeafen(){if(!CALL.room)return;cvBuzz();
+ if(!CALL.deaf){CALL.deaf=true;CALL.preMute=CALL.muted;CALL.muted=true;cvTone(500,200)}else{CALL.deaf=false;CALL.muted=!!CALL.preMute;cvTone(260,520)}cvApplyAudio()}
+async function cvOutSheet(){const el=$('#cv');if(!el)return;const s=el.querySelector('.cvs');if(!s.hidden){return cvOutClose()}
+ let devs=[];const can=typeof HTMLMediaElement!=='undefined'&&'setSinkId' in HTMLMediaElement.prototype;
+ try{if(can)devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput')}catch(e){}
+ let h=`<div class="cvsh"><i class="cvhd"></i><h4>🔊 مخرج الصوت</h4>`;
+ if(can&&devs.length){h+=devs.map((d,i)=>{const on=(CALL.sink||'default')===d.deviceId||(!CALL.sink&&i===0&&d.deviceId==='default');return`<button class="so${on?' on':''}" data-ax="csink" data-id="${esc(d.deviceId)}"><span class="rd"></span><b>${esc(d.label||('مخرج '+(i+1)))}</b></button>`}).join('')}
+ else h+=`<div class="sn">في الآيفون المتصفح ما يقدر يبدّل بين السماعة والسبيكر والبلوتوث. غيّرها من مركز التحكم ← أيقونة AirPlay (الدوائر مع المثلث)، أو وصّل السماعة وراح تتحول تلقائياً.</div>`;
+ h+=`<label class="sv">🔉 مستوى صوت المكالمة<input type="range" min="0" max="100" value="${Math.round(CALL.vol*100)}" oninput="cvVol(this.value)"></label><button class="so cl" data-ax="cout">إغلاق</button></div>`;
+ s.innerHTML=h;s.hidden=false;requestAnimationFrame(()=>s.classList.add('in'))}
+function cvOutClose(){const s=$('#cv .cvs');if(s&&!s.hidden){s.classList.remove('in');setTimeout(()=>{s.hidden=true;s.innerHTML=''},260)}}
+function cvVol(v){CALL.vol=Math.max(0,Math.min(1,v/100));Object.values(CALL.aud).forEach(a=>{a.volume=CALL.vol})}
+async function cvSink(id){CALL.sink=id;let ok=0;for(const a of Object.values(CALL.aud)){try{await a.setSinkId(id);ok=1}catch(e){}}
+ toast(ok||!Object.keys(CALL.aud).length?'تم تغيير مخرج الصوت 🔊':'تعذر تغيير المخرج');cvOutClose()}
+
 /* 1:1 calling (ringing) */
 async function callUser(uid,name){if(!A.me)return authModal('in');const pair=pairId(A.me.uid,uid);uinfo(uid);
- await joinCall('dm:'+pair,name,{});if(CALL.room!=='dm:'+pair)return;
+ await joinCall('dm:'+pair,name,{other:uid});if(CALL.room!=='dm:'+pair)return;
  const path=`users/${uid}/calls/${A.me.uid}`;CALL.ring=true;CALL.ringPath=path;
  try{await B.set(path,{from:A.me.uid,name:myName(),pair,ts:Date.now(),status:'ringing'})}catch(e){toast(errMsg(e));leaveCall(true);return}
  CALL.ringUn=B.watch(path,{},d=>{if(!CALL.room||CALL.ringPath!==path)return;
