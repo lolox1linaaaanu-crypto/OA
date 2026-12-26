@@ -876,6 +876,7 @@ const LB={name:'local',db:{},SS(){return sessionStorage.getItem('legends_tabmode
  onAuth(cb){this.cbs.push(cb);setTimeout(()=>cb(this.cur()),0)},
  async signUp(un,pw){const u=this.users();if(u[un])throw{code:'auth/email-already-in-use'};u[un]={h:await H(un+pw)};localStorage.setItem('legends_lusers',JSON.stringify(u));this.SS().setItem('legends_lsess',un);this.sess()},
  async signIn(un,pw){const u=this.users();if(!u[un]||u[un].h!==await H(un+pw))throw{code:'auth/invalid-credential'};this.SS().setItem('legends_lsess',un);this.sess()},
+ async changePw(o,n){const un=this.uid();const u=this.users();if(!u[un]||u[un].h!==await H(un+o))throw{code:'auth/wrong-password'};u[un]={h:await H(un+n)};localStorage.setItem('legends_lusers',JSON.stringify(u))},
  async signOut(){this.SS().removeItem('legends_lsess');this.sess()}
 };
 
@@ -894,6 +895,7 @@ const FB={name:'firebase',
  uid(){return this.auth.currentUser&&this.auth.currentUser.uid},
  async signUp(un,pw){await this.auth.createUserWithEmailAndPassword(this.ek(un)+'@legends.app',pw)},
  async signIn(un,pw){await this.auth.signInWithEmailAndPassword(this.ek(un)+'@legends.app',pw)},
+ async changePw(o,n){const c=this.auth.currentUser;await c.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(c.email,o));await c.updatePassword(n)},
  signOut(){return this.auth.signOut()},
  async get(path){const s=await this.db.doc(path).get();return s.exists?this.conv(s.id,s.data()):null},
  async getCol(path,o){let q=this.db.collection(path);if(o&&o.where)q=q.where(o.where[0],'==',o.where[1]);const s=await q.get();return s.docs.map(d=>this.conv(d.id,d.data()))},
@@ -939,9 +941,9 @@ service cloud.firestore {
     }
     match /levels/{uid} {
       allow read: if signed();
-      allow create: if signed() && (request.auth.token.email == '__OWNER__@legends.app'
+      allow create: if signed() && (request.auth.token.email == '__OWNER__@legends.app' || mgr('official')
         || (request.auth.uid == uid && request.resource.data.xp <= 25 && request.resource.data.t == request.time));
-      allow update: if signed() && (request.auth.token.email == '__OWNER__@legends.app'
+      allow update: if signed() && (request.auth.token.email == '__OWNER__@legends.app' || mgr('official')
         || (request.auth.uid == uid && request.resource.data.xp >= resource.data.xp
             && request.resource.data.xp - resource.data.xp <= 25
             && request.resource.data.t == request.time
@@ -1058,7 +1060,7 @@ function watchServers(){const ids=A.joined.map(j=>j.id);
   if(d)A.servers[id]=d;else{delete A.servers[id];if(A.me)B.del(P.joined(A.me.uid)+'/'+id).catch(()=>{});if(A.sid===id)switchServer('official')}
   rRail();if(A.sid===id){rSide();rTop()}})})}
 function errMsg(e){const c=(e&&(e.code||e.message))||'';
- const m={'auth/email-already-in-use':'اسم المستخدم مستخدم، جرّب اسماً آخر','auth/invalid-credential':'اسم المستخدم أو كلمة السر غير صحيحة','auth/wrong-password':'اسم المستخدم أو كلمة السر غير صحيحة','auth/user-not-found':'اسم المستخدم أو كلمة السر غير صحيحة','auth/weak-password':'كلمة السر ضعيفة (6 أحرف على الأقل)','auth/network-request-failed':'مشكلة في الاتصال بالإنترنت','auth/operation-not-allowed':'فعّل Email/Password من Firebase Authentication','auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً','permission-denied':'لا تملك الصلاحية — تأكد من نشر قواعد Firestore','auth/unauthorized-domain':'أضف دومين موقعك في Authorized domains'};
+ const m={'auth/email-already-in-use':'اسم المستخدم مستخدم، جرّب اسماً آخر','auth/invalid-credential':'اسم المستخدم أو كلمة السر غير صحيحة','auth/wrong-password':'كلمة السر الحالية غير صحيحة','auth/requires-recent-login':'سجّل خروج ثم دخول وحاول مجدداً','auth/user-not-found':'اسم المستخدم أو كلمة السر غير صحيحة','auth/weak-password':'كلمة السر ضعيفة (6 أحرف على الأقل)','auth/network-request-failed':'مشكلة في الاتصال بالإنترنت','auth/operation-not-allowed':'فعّل Email/Password من Firebase Authentication','auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً','permission-denied':'لا تملك الصلاحية — تأكد من نشر قواعد Firestore','auth/unauthorized-domain':'أضف دومين موقعك في Authorized domains'};
  return m[c]||('خطأ: '+(c||'غير معروف'))}
 
 /* ---------- helpers ---------- */
@@ -1250,7 +1252,7 @@ function inviteModal(){const s=A.servers[A.sid];if(!s)return;const link=location
  openModal(`<h3>دعوة الأصدقاء</h3><p>شارك هذا الكود أو الرابط</p><div class="codebox">${esc(s.inviteCode||'—')}</div><button class="opt2" data-ax="copy" data-v="${esc(s.inviteCode)}">نسخ الكود</button><button class="opt2" data-ax="copy" data-v="${esc(link)}">نسخ رابط الدعوة</button>`)}
 function chanModal(id,cat){const c=id?A.chans.find(x=>x.id===id):null;const cats=[...new Set(A.chans.map(x=>x.category||'قنوات'))];
  openModal(`<h3>${c?'تعديل القناة':'قناة جديدة'}</h3><form data-form="chan" data-id="${id||''}"><label class="l2">اسم القناة<input name="nm" value="${esc(c?c.name:'')}" maxlength="40"></label><label class="l2">التصنيف<input name="cat" list="catl" value="${esc(c?c.category||'':(cat||cats[0]||'قنوات نصية'))}"></label><datalist id="catl">${cats.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><label class="l2">النوع<select name="type"><option value="text" ${c&&c.type==='text'||!c?'selected':''}>نصية</option><option value="announce" ${c&&c.type==='announce'?'selected':''}>إعلانات (الكتابة للمشرفين فقط)</option></select></label><label class="chk"><input type="checkbox" name="priv" ${c&&c.private?'checked':''}> قناة خاصة (تظهر فقط للأدوار المحددة)</label><div class="note2">الأدوار المسموح لها بالقناة الخاصة:</div>${rolesDesc().map(r=>`<label class="chk"><input type="checkbox" name="r_${r.id}" ${c&&(c.allowedRoles||[]).includes(r.id)?'checked':''}> <span class="dot2" style="background:${esc(r.color||'#888')}"></span>${esc(r.name)}</label>`).join('')||'<div class="note2">أنشئ أدواراً من إعدادات السيرفر أولاً.</div>'}<button class="pbtn">${c?'حفظ':'إنشاء'}</button></form>${c?'<button class="opt2 red" data-ax="delchan" data-id="'+c.id+'">🗑 حذف القناة</button>':''}`)}
-function profileModal(){openModal(`<h3>حسابي</h3><div style="display:flex;justify-content:center;margin:10px 0">${av(myName(),A.prof&&A.prof.avatar,'lg')}</div><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button class="opt2" style="width:auto" data-ax="avatar">🖼 تغيير الصورة</button>${A.prof&&A.prof.avatar?'<button class="opt2 red" style="width:auto" data-ax="avatarclr">حذف</button>':''}</div><form data-form="profile"><label class="l2">الاسم الظاهر<input name="dn" value="${esc(myName())}" maxlength="30"></label><button class="pbtn">حفظ</button></form><button class="opt2" data-ax="lvl">🏆 مستواي وشهاداتي</button><button class="opt2" data-ax="req">📨 إرسال طلب للإدارة</button><button class="opt2 red" data-ax="logout">تسجيل الخروج</button>`)}
+function profileModal(){openModal(`<h3>حسابي</h3><div style="display:flex;justify-content:center;margin:10px 0">${av(myName(),A.prof&&A.prof.avatar,'lg')}</div><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button class="opt2" style="width:auto" data-ax="avatar">🖼 تغيير الصورة</button>${A.prof&&A.prof.avatar?'<button class="opt2 red" style="width:auto" data-ax="avatarclr">حذف</button>':''}</div><form data-form="profile"><label class="l2">الاسم الظاهر<input name="dn" value="${esc(myName())}" maxlength="30"></label><button class="pbtn">حفظ</button></form><form data-form="chpw" style="margin-top:8px"><label class="l2">كلمة السر الحالية<input name="op" type="password" autocomplete="current-password"></label><label class="l2">كلمة السر الجديدة<input name="np" type="password" autocomplete="new-password"></label><label class="l2">تأكيد الجديدة<input name="np2" type="password" autocomplete="new-password"></label><button class="pbtn">🔑 تغيير كلمة السر</button></form><button class="opt2" data-ax="lvl">🏆 مستواي وشهاداتي</button><button class="opt2" data-ax="req">📨 إرسال طلب للإدارة</button><button class="opt2 red" data-ax="logout">تسجيل الخروج</button>`)}
 function memberModal(id){const m=A.members.find(x=>x.id===id);if(!m)return;const s=A.servers[A.sid],own=s&&s.ownerId;
  const canRoles=perm('manageRoles')&&m.id!==own;
  openModal(`<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${av(m.name,m.avatar,'lg')}<h3 style="color:${esc(roleColor(m)||'#fff')}">${esc(m.name)}${m.id===own?' 👑':''}</h3></div>${A.me&&m.id!==A.me.uid?`<button class="opt2" data-ax="mdm" data-id="${esc(m.id)}" data-n="${esc(m.name)}">💬 رسالة خاصة</button><button class="opt2" data-ax="mcall" data-id="${esc(m.id)}" data-n="${esc(m.name)}">📞 اتصال صوتي</button>`:''}<div class="note2" style="margin:8px 0">الأدوار</div><div class="rchips">${rolesDesc().map(r=>{const on=(m.roleIds||[]).includes(r.id);return canRoles?`<button class="rchip${on?' on':''}" data-ax="mrole" data-id="${m.id}" data-r="${r.id}">${esc(r.name)}</button>`:(on?`<span class="rchip on">${esc(r.name)}</span>`:'')}).join('')||'<span class="note2">لا توجد أدوار</span>'}</div>${perm('kick')&&A.sid!=='official'&&m.id!==own&&m.id!==A.me.uid?`<button class="opt2 red" data-ax="kick" data-id="${m.id}">طرد من السيرفر</button>`:''}`)}
@@ -1278,6 +1280,7 @@ async function formSubmit(name,f){const v=k=>f.elements[k]?f.elements[k].value.t
    closeModal();toast('أهلاً بك')}
   else if(name==='createsrv'){if(!v('nm'))return toast('اكتب اسم السيرفر');await createServer(v('nm'),f.elements.color.value,v('em'))}
   else if(name==='joinsrv')await joinByCode(v('code'));
+  else if(name==='chpw'){const o=v('op'),n=v('np'),n2=v('np2');if(!o||!n)return toast('املأ الحقول');if(n.length<6)return toast('كلمة السر الجديدة 6 أحرف على الأقل');if(n!==n2)return toast('التأكيد غير مطابق');try{await B.changePw(o,n);toast('✅ تم تغيير كلمة السر');closeModal()}catch(e){toast(errMsg(e))}}
   else if(name==='profile'){const dn=v('dn')||A.me.username;await B.update(P.user(A.me.uid),{name:dn});for(const sid2 of mySids())await B.update(P.members(sid2)+'/'+A.me.uid,{name:dn}).catch(()=>{});closeModal()}
   else if(name==='srvset'){await B.update(P.server(A.sid),{name:v('nm')||'سيرفر',emoji:v('em'),color:f.elements.color.value});toast('تم الحفظ')}
   else if(name==='chan'){const id=f.dataset.id;if(!v('nm'))return toast('اكتب اسم القناة');
@@ -2023,9 +2026,9 @@ async function levelModal(keep){if(!A.me)return authModal('in');A.lvm=true;
  draw();
  if(keep!==true){try{const l=await B.getCol('levels');top=A.lvTop=l.sort((a,b)=>(b.xp||0)-(a.xp||0)).slice(0,10);if(!$('#modal').hidden&&$('#lvbox'))draw()}catch(e){}}}
 async function xpGive(uidv){const u=(A.dash.d.users||[]).find(x=>x.id===uidv)||{id:uidv};const cur=((A.dash.d.levels||{})[uidv]||{}).xp||0;
- const v=await askP('الـXP الحالي '+fmtN(cur)+'. اكتب رقماً لإضافته، أو L ثم المستوى للوصول له مباشرة (مثال: L10)','');if(v==null||v==='')return;
- let nx;const m=String(v).trim().match(/^[lL]\s*(\d+)$/);if(m)nx=xpFor(Math.min(lvMax(),+m[1]));else{const n=Number(v);if(!isFinite(n))return toast('رقم غير صحيح');nx=Math.max(0,cur+n)}
- try{await B.merge('levels/'+uidv,{xp:nx,t:B.now(),name:u.name||'',username:u.username||''});toast('تم تحديث XP إلى '+fmtN(nx));dashOpen(A.dash.tab)}catch(e){toast(errMsg(e)+' — هذا الإجراء لحساب المالك فقط')}}
+ const v=await askP('المستوى الحالي '+lvOf(cur)+' ('+fmtN(cur)+' XP). اكتب المستوى المطلوب (0-'+lvMax()+') لتعيينه مباشرة، أو +رقم لإضافة XP','');if(v==null||v==='')return;
+ let nx;const t=String(v).trim(),m=t.match(/^[lL]?\s*(\d+)$/);if(m)nx=m[1]==0?0:xpFor(Math.min(lvMax(),+m[1]));else if(/^\+\d+$/.test(t))nx=cur+Number(t);else return toast('رقم غير صحيح');
+ try{await B.merge('levels/'+uidv,{xp:nx,t:B.now(),name:u.name||'',username:u.username||''});toast('تم تحديث XP إلى '+fmtN(nx));dashOpen(A.dash.tab)}catch(e){toast(errMsg(e))}}
 
 /* 1:1 calling (ringing) */
 async function callUser(uid,name){if(!A.me)return authModal('in');const pair=pairId(A.me.uid,uid);uinfo(uid);
