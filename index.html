@@ -1800,9 +1800,10 @@ function cmStop(){if(A._cma){try{A._cma.pause()}catch(e){}A._cma=null}A._cmKey='
 function cmSync(l){const p=(l||[]).find(x=>x.music&&fresh(x)),url=((cfg.app||{}).adminTheme||'').trim();
  if(!p||!url||CALL.deaf){if(A._cmKey)cmStop();return}
  const key=p.id+':'+p.mst;if(A._cmKey===key)return;cmStop();A._cmKey=key;
- try{const a=new Audio(url);a.volume=.55;A._cma=a;
-  const go=()=>{const off=Math.max(0,(Date.now()-p.mst)/1000);if(a.duration&&off>=a.duration)return;try{a.currentTime=off}catch(e){}a.play().catch(()=>{const f=()=>{document.removeEventListener('pointerdown',f);a.play().catch(()=>{})};document.addEventListener('pointerdown',f,{once:true})})};
-  if(a.readyState>=1)go();else a.addEventListener('loadedmetadata',go,{once:true});a.load()}catch(e){}}
+ try{const a=new Audio();a.preload='auto';a.volume=.55;A._cma=a;
+  const seek=()=>{const off=Math.max(0,(Date.now()-p.mst)/1000);if(a.duration&&off>=a.duration){a.pause();return}try{if(off>1)a.currentTime=off}catch(e){}};
+  a.addEventListener('loadedmetadata',seek,{once:true});a.src=url;
+  const pl=()=>{const r=a.play();if(r&&r.catch)r.catch(()=>{const f=()=>{document.removeEventListener('pointerdown',f);if(A._cma===a)a.play().catch(()=>{})};document.addEventListener('pointerdown',f,{once:true})})};pl()}catch(e){}}
 function callPeers(l){if(!CALL.room||!A.me)return;const me=A.me.uid;CALL.peers=l;cmSync(l);
  const live=l.filter(p=>p.id!==me&&fresh(p));
  Object.keys(CALL.pcs).forEach(id=>{if(!live.find(p=>p.id===id)){closePeer(id);delete CALL.iceQ[id]}});
