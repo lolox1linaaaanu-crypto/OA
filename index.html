@@ -989,8 +989,8 @@ service cloud.firestore {
         allow delete: if isMember(sid) && (resource.data.uid == request.auth.uid || mgr(sid));
       }
       match /certs/{cid} {
-        allow create: if isMember(sid) && request.resource.data.uid == request.auth.uid
-          && request.resource.data.status == 'pending' && cid.matches(request.auth.uid + '_[0-9]+');
+        allow create: if mgr(sid) || (isMember(sid) && request.resource.data.uid == request.auth.uid
+          && request.resource.data.status == 'pending' && cid.matches(request.auth.uid + '_[0-9]+'));
         allow read: if isMember(sid) && (resource.data.uid == request.auth.uid || mgr(sid));
         allow update, delete: if mgr(sid);
       }
@@ -1657,7 +1657,7 @@ async function dmSent(d){const o=A.dm;if(!o)return;const t=(d.text||'🖼 صور
  await B.merge(`users/${o.uid}/inbox/${me}`,{name:myName(),last:t,time:B.now(),unread:B.inc(1)}).catch(()=>{})}
 async function dmPicker(call){if(!A.me)return authModal('in');
  openModal(`<h3>${call?'📞 اتصال بصديق':'💬 محادثة جديدة'}</h3><input class="pw" id="dmq" placeholder="ابحث بالاسم أو اسم المستخدم…"><div id="dmres"><div class="empty2">جاري التحميل…</div></div>`);
- let all=[];try{all=(await B.getCol('users')).filter(u=>u.id!==A.me.uid)}catch(e){return toast(errMsg(e))}
+ let all=[];try{const bn=new Set((await B.getCol('bans').catch(()=>[])).map(x=>x.id));all=(await B.getCol('users')).filter(u=>u.id!==A.me.uid&&!bn.has(u.id))}catch(e){return toast(errMsg(e))}
  const draw=()=>{const q=(($('#dmq')||{}).value||'').toLowerCase();const l=all.filter(u=>!q||(u.name||'').toLowerCase().includes(q)||(u.username||'').toLowerCase().includes(q)).slice(0,60);
   const r=$('#dmres');if(r)r.innerHTML=l.map(u=>`<div class="lrow">${av(u.name,u.avatar,'sm')}<span>${esc(u.name||u.username||'—')} <small>@${esc(u.username||'')}</small></span><button class="sm2" data-ax="dmpick" data-id="${esc(u.id)}" data-n="${esc(u.name||u.username||'')}">💬</button><button class="sm2" data-ax="dmcallpick" data-id="${esc(u.id)}" data-n="${esc(u.name||u.username||'')}">📞</button></div>`).join('')||'<div class="empty2">لا يوجد أحد بعد</div>'};
  const q=$('#dmq');if(q)q.oninput=draw;draw()}
@@ -2007,7 +2007,7 @@ async function certGo(f){const id=f.dataset.id,c=(A.dash.d.certs||[]).find(x=>x.
  const gift=(f.querySelector('[name=gift]').value||'').trim(),role=f.querySelector('[name=role]').value,btn=f.querySelector('.pbtn');btn.disabled=true;btn.textContent='جاري التجهيز…';
  try{const img=await certRender(c.level,c.name||c.username);
   let txt='🏆 شهادة تقدير — Level '+c.level+'\nمبروك '+(c.name||'')+'! وصلت إلى Level '+c.level+'.';if(gift)txt+='\n🎁 هديتك: '+gift;
-  await B.update(OP.certs+'/'+id,{status:'sent',gift,roleId:role||'',image:img,sentAt:B.now(),by:A.me.uid});
+  await B.merge(OP.certs+'/'+id,{uid:c.uid,name:c.name||'',username:c.username||'',level:c.level,xp:c.xp||0,time:c.virt?B.now():(c.time||B.now()),status:'sent',gift,roleId:role||'',image:img,sentAt:B.now(),by:A.me.uid});
   await sendDMto(c.uid,c.name||c.username,txt,img);
   await B.add(OP.notifs,{title:'🏆 شهادة Level '+c.level,text:gift?('هديتك: '+gift):'مبروك! افتح رسائلك الخاصة لتشاهد شهادتك',to:'u:'+c.uid,time:B.now(),by:A.me.uid,byName:myName()}).catch(()=>{});
   if(role)await B.update(P.members('official')+'/'+c.uid,{roleIds:B.union(role)}).catch(()=>toast('تعذر منح الرتبة'));
@@ -2033,7 +2033,7 @@ async function levelModal(keep){if(!A.me)return authModal('in');A.lvm=true;
 async function banToggle(uid){const u=(A.dash.d.users||[]).find(x=>x.id===uid)||{id:uid},isB=!!(A.dash.d.bans||{})[uid];
  if(!isB&&uid===A.me.uid)return toast('ما تقدر تحظر حسابك الحالي');
  if(!await askC(isB?'فك الحظر عن @'+(u.username||'')+'؟':'حظر @'+(u.username||'')+'؟ ما راح يقدر يرسل أو ينشر أو يتصل.'))return;
- try{if(isB)await B.del('bans/'+uid);else await B.set('bans/'+uid,{username:u.username||'',name:u.name||'',time:B.now(),by:A.me.username});toast(isB?'تم فك الحظر':'🚫 تم الحظر');dashOpen(A.dash.tab)}catch(e){toast(errMsg(e))}}
+ try{if(isB)await B.del('bans/'+uid);else {await B.set('bans/'+uid,{username:u.username||'',name:u.name||'',time:B.now(),by:A.me.username});await B.del(P.members('official')+'/'+uid).catch(()=>{})}toast(isB?'تم فك الحظر':'🚫 تم الحظر');dashOpen(A.dash.tab)}catch(e){toast(errMsg(e))}}
 function banWatch(u){A.un.ban=B.watch('bans/'+u.uid,{},d=>{let o=document.getElementById('banov');
  if(d&&d.time){if(!o){o=document.createElement('div');o.id='banov';o.style.cssText='position:fixed;inset:0;z-index:20000;background:#0b0a14;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px';o.innerHTML='<div style="font-size:64px">🚫</div><h2>حسابك محظور</h2><p style="opacity:.7">تواصل مع الإدارة إذا تعتقد أن هذا خطأ.</p><button class="pbtn" style="max-width:240px" id="banout">تسجيل الخروج</button>';document.body.appendChild(o);o.querySelector('#banout').onclick=()=>B.signOut()}}
  else if(o)o.remove()})}
@@ -2072,7 +2072,7 @@ async function dashOpen(tab){
  const D=A.dash;D.on=true;if(tab)D.tab=tab;
  openModal('<h3>📊 لوحة الناس</h3><div class="empty2">جاري التحميل…</div>','wide');
  try{const[users,mem,roles,reqs,orders,certs,lvs,bns]=await Promise.all([B.getCol('users'),B.getCol(P.members('official')),B.getCol(P.roles('official')),B.getCol(OP.reqs),B.getCol(OP.orders),B.getCol(OP.certs).catch(()=>[]),B.getCol('levels').catch(()=>[]),B.getCol('bans').catch(()=>[])]);
-  const lmap={},bmap={};lvs.forEach(x=>lmap[x.id]=x);bns.forEach(x=>bmap[x.id]=x);D.d={bans:bmap,users,mem,roles,levels:lmap,certs:certs.sort((a,b)=>(b.time||0)-(a.time||0)),reqs:reqs.sort((a,b)=>(b.time||0)-(a.time||0)),orders:orders.sort((a,b)=>(b.time||0)-(a.time||0))};dashRender()}
+  const lmap={},bmap={};lvs.forEach(x=>lmap[x.id]=x);bns.forEach(x=>bmap[x.id]=x);certs.forEach(c=>{});const have=new Set(certs.map(c=>c.id));users.forEach(u=>{const xp=(lmap[u.id]||{}).xp||0,L=lvInfo(xp).L;MSTONES.forEach(m=>{if(L>=m&&!have.has(u.id+'_'+m))certs.push({id:u.id+'_'+m,uid:u.id,name:u.name||u.username||'',username:u.username||'',level:m,xp,status:'pending',time:Date.now(),virt:1})})});D.d={bans:bmap,users,mem,roles,levels:lmap,certs:certs.sort((a,b)=>(b.time||0)-(a.time||0)),reqs:reqs.sort((a,b)=>(b.time||0)-(a.time||0)),orders:orders.sort((a,b)=>(b.time||0)-(a.time||0))};dashRender()}
  catch(e){toast(errMsg(e));closeModal()}}
 function dashRender(){const D=A.dash,d=D.d;if(!D.on||!d||$('#modal').hidden)return;const now=Date.now();
  const rn=id=>(d.roles.find(r=>r.id===id)||{}).name||id,memOf=id=>d.mem.find(m=>m.id===id);
@@ -2087,7 +2087,7 @@ function dashRender(){const D=A.dash,d=D.d;if(!D.on||!d||$('#modal').hidden)retu
   <button class="opt2" data-ax="mdm" data-id="${esc(u.id)}" data-n="${esc(u.name||u.username||'')}">💬 رسالة خاصة</button><button class="opt2" data-ax="dnotif" data-id="${esc(u.id)}" data-n="${esc(u.name||'')}">🔔 إشعار خاص</button><div class="note2" style="margin-top:10px">طلباته</div>${d.reqs.filter(r=>r.uid===u.id).map(reqRow).join('')||'<div class="empty2">لا توجد</div>'}<div class="note2">مشترياته</div>${d.orders.filter(o=>o.uid===u.id).map(ordRow).join('')||'<div class="empty2">لا توجد</div>'}<div class="note2">الرسائل الخاصة بين الأعضاء لا تظهر هنا (خصوصية).</div>`}
  else if(D.tab==='mem'){const online=d.users.filter(u=>now-(u.lastSeen||0)<150000).length;
   h+=`<div class="stats2"><div><b>${d.users.length}</b><small>حسابات</small></div><div><b>${d.mem.length}</b><small>أعضاء السيرفر</small></div><div><b>${online}</b><small>متصل الآن</small></div><div><b>${newReq}</b><small>طلبات جديدة</small></div></div>`+
-  d.users.slice().sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0)).map(u=>{const m=memOf(u.id),on=now-(u.lastSeen||0)<150000;return`<button class="lrow ub" data-ax="duser" data-id="${esc(u.id)}">${av(u.name,u.avatar,'sm')}<span><b>${((d.bans||{})[u.id])?'🚫 ':''}${esc(u.name||u.username||'—')}</b> <small>@${esc(u.username||'—')}</small><small>${on?'🟢 متصل الآن':'آخر ظهور: '+(u.lastSeen?fmtTime(u.lastSeen):'—')}</small></span><small>Lv ${lvInfo(((d.levels||{})[u.id]||{}).xp||0).L} · ${m?((m.roleIds||[]).map(rn).join('، ')||'عضو'):'ليس عضواً'}</small></button>`}).join('')||'<div class="empty2">لا يوجد أحد بعد</div>'}
+  d.users.filter(u=>!(d.bans||{})[u.id]).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0)).map(u=>{const m=memOf(u.id),on=now-(u.lastSeen||0)<150000;return`<button class="lrow ub" data-ax="duser" data-id="${esc(u.id)}">${av(u.name,u.avatar,'sm')}<span><b>${((d.bans||{})[u.id])?'🚫 ':''}${esc(u.name||u.username||'—')}</b> <small>@${esc(u.username||'—')}</small><small>${on?'🟢 متصل الآن':'آخر ظهور: '+(u.lastSeen?fmtTime(u.lastSeen):'—')}</small></span><small>Lv ${lvInfo(((d.levels||{})[u.id]||{}).xp||0).L} · ${m?((m.roleIds||[]).map(rn).join('، ')||'عضو'):'ليس عضواً'}</small></button>`}).join('')||'<div class="empty2">لا يوجد أحد بعد</div>';h+=(()=>{const bl=d.users.filter(u=>(d.bans||{})[u.id]);return bl.length?`<div class="note2" style="margin-top:12px">🚫 المحظورون (${bl.length})</div>`+bl.map(u=>`<button class="lrow ub" data-ax="duser" data-id="${esc(u.id)}">${av(u.name,u.avatar,'sm')}<span><b>🚫 ${esc(u.name||u.username||'—')}</b> <small>@${esc(u.username||'—')}</small></span></button>`).join(''):''})();}
  else if(D.tab==='req')h+=d.reqs.map(reqRow).join('')||'<div class="empty2">لا توجد طلبات</div>';
  else if(D.tab==='cert')h+=certTabHtml(d);
  else if(D.tab==='ord')h+=d.orders.map(ordRow).join('')||'<div class="empty2">لا توجد مشتريات مسجلة (تُسجَّل فقط لمن اشترى وهو مسجّل دخول)</div>';
