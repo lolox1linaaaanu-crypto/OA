@@ -959,7 +959,7 @@ service cloud.firestore {
       allow read: if signed();
       allow create: if signed() && request.resource.data.ownerId == request.auth.uid
         && (sid != 'official' || request.auth.token.email == '__OWNER__@legends.app');
-      allow update: if mgr(sid);
+      allow update: if mgr(sid) || (sid == 'official' && request.auth.token.email == '__OWNER__@legends.app');
       allow delete: if signed() && resource.data.ownerId == request.auth.uid;
 
       match /members/{uid} {
@@ -1127,6 +1127,7 @@ async function createOfficial(){if(!A.me)return authModal('in');
   await B.set(P.roles('official')+'/mod',{name:'مشرف',color:'#f59e0b',position:1,perms:{manageChannels:true,manageMessages:true,kick:true,send:true,attach:true}});
   await B.set(P.roles('official')+'/vip',{name:'VIP',color:'#ec4899',position:2,perms:{send:true,attach:true}});
   toast('تم تفعيل الرتب والقنوات الخاصة ✅')}catch(e){toast(errMsg(e))}}
+async function reclaimOfficial(tab){try{await B.update(P.server('official'),{ownerId:A.me.uid});await B.set(P.members('official')+'/'+A.me.uid,{name:myName(),avatar:(A.prof&&A.prof.avatar)||'',roleIds:[],canManage:true,joinedAt:B.now()});toast('✅ تم ربط حسابك كمالك للسيرفر الرسمي');setTimeout(()=>dashOpen(tab),1200)}catch(e){toast(errMsg(e)+' — انشر قواعد Firestore الجديدة ثم أعد المحاولة')}}
 function activateOfficial(){askC('تفعيل الرتب والقنوات الخاصة وتعيين حسابك (@'+A.me.username+') مالكاً للسيرفر الرسمي؟').then(ok=>{if(!ok)return;
   if(A.me.username!==ownerUser()){cfg.app.ownerUser=A.me.username;save()}
   createOfficial().then(()=>{if(A.mode==='firebase')toast('مهم: انسخ قواعد Firestore الجديدة من لوحة التحكم ← التطبيق وانشرها')})})}
@@ -2056,7 +2057,7 @@ function recordOrder(p,txn,discord){if(!A.me||!offReady())return;
  B.set(OP.orders+'/'+String(txn).replace(/[\/\s]/g,'_'),{uid:A.me.uid,name:myName(),username:A.me.username,product:p.name,price:p.price,txn:String(txn),discord:discord||'',time:B.now()}).catch(()=>{})}
 async function dashOpen(tab){
  if(!A.me){authModal('in');return toast('سجّل دخول بحساب المالك: '+ownerUser())}
- if(!offMgr()){if(isAdmin&&!A.servers.official)return activateOfficial();return toast(A.servers.official?'هذه اللوحة لمالك السيرفر الرسمي والمشرفين فقط — سجّل دخول بحساب المالك':'سجّل دخول بحساب المالك: '+ownerUser())}
+ if(!offMgr()){if(A.servers.official&&A.me.username===ownerUser())return reclaimOfficial(tab);if(isAdmin&&!A.servers.official)return activateOfficial();return toast(A.servers.official?'هذه اللوحة لمالك السيرفر الرسمي والمشرفين فقط — سجّل دخول بحساب المالك':'سجّل دخول بحساب المالك: '+ownerUser())}
  const D=A.dash;D.on=true;if(tab)D.tab=tab;
  openModal('<h3>📊 لوحة الناس</h3><div class="empty2">جاري التحميل…</div>','wide');
  try{const[users,mem,roles,reqs,orders,certs,lvs]=await Promise.all([B.getCol('users'),B.getCol(P.members('official')),B.getCol(P.roles('official')),B.getCol(OP.reqs),B.getCol(OP.orders),B.getCol(OP.certs).catch(()=>[]),B.getCol('levels').catch(()=>[])]);
