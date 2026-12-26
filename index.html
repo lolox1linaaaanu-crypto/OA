@@ -1226,7 +1226,7 @@ async function reactTo(id,k){if(!A.me)return authModal('in');const m=A.msgs.find
 async function saveEdit(){const t=$('#medit').value.trim(),id=A.edit;A.edit=null;if(!t){rMsgs();return}try{await B.update(msgPath(id),{text:t,edited:true})}catch(e){toast(errMsg(e));rMsgs()}}
 
 /* ---------- servers / channels / roles ---------- */
-async function createServer(name,color,emoji){
+async function createServer(name,color,emoji,prod){
  const uid2=A.me.uid,sid=B.newId(),code=rnd(6);
  await B.set(P.server(sid),{name,color,emoji:emoji||'',image:'',ownerId:uid2,createdAt:B.now(),inviteCode:code});
  await B.set(P.invite(code),{sid,name});
@@ -1234,10 +1234,16 @@ async function createServer(name,color,emoji){
  await B.set(P.roles(sid)+'/everyone',{name:'@everyone',color:'',position:0,system:true,perms:{send:true,attach:true}});
  await B.set(P.roles(sid)+'/mod',{name:'مشرف',color:'#f59e0b',position:1,perms:{manageChannels:true,manageMessages:true,kick:true,send:true,attach:true}});
  const c1=B.newId(),c2=B.newId();
+ if(prod){await B.set(P.roles(sid)+'/vip',{name:'VIP',color:'#ec4899',position:2,perms:{send:true,attach:true}});await B.set(P.roles(sid)+'/active',{name:'عضو نشط',color:'#22c55e',position:3,perms:{send:true,attach:true}})}
  await B.set(P.chans(sid)+'/'+c1,{name:'عام',type:'text',category:'قنوات نصية',private:false,allowedRoles:[],position:0});
  await B.set(P.chans(sid)+'/'+c2,{name:'الإعلانات',type:'announce',category:'قنوات نصية',private:false,allowedRoles:[],position:1});
+ if(prod){let pos=2;const add=async(n,t,cat)=>{await B.set(P.chans(sid)+'/'+B.newId(),{name:n,type:t,category:cat,private:false,allowedRoles:[],position:pos++})};
+  await add('الترحيب','announce','📌 معلومات');await add('القوانين','announce','📌 معلومات');await add('تعارف','text','💬 دردشة');
+  const parts=String(prod.desc||'').split(/[،,]/).map(x=>x.replace(/^(قنوات|قناة|غرف|غرفة|رتب|رتبة)\s*/,'').trim()).filter(x=>x.length>2&&x.length<28&&!/^\d/.test(x)&&!/^رتب/.test(x)&&!/ورتب|وقوانين|وتذاكر/.test(x)).slice(0,5);
+  for(const x of parts)await add(x,'text','⭐ '+name.slice(0,18));
+  await add('صور ولقطات','text','💬 دردشة');await add('الدعم والاقتراحات','text','🛠 الإدارة')}
  await B.set(P.joined(uid2)+'/'+sid,{sid,at:B.now()});
- await B.add(P.msgs(sid,c1),{uid:uid2,name:myName(),text:'أهلاً بكم في '+name+' 🎉',image:'',time:B.now(),reactions:{},edited:false});
+ await B.add(P.msgs(sid,c1),{uid:uid2,name:myName(),text:'أهلاً بكم في '+name+' 🎉'+(prod&&prod.desc?'\n'+prod.desc:''),image:'',time:B.now(),reactions:{},edited:false});
  closeModal();switchServer(sid,null);A.v='chat'}
 async function joinByCode(code){code=(code||'').trim().toUpperCase();if(!code)return;
  try{const inv=await B.get(P.invite(code));if(!inv)return toast('كود الدعوة غير صالح');const sid=inv.sid;
@@ -1360,7 +1366,7 @@ function prodForm(i,j){
 function buyModal(i,j){
  const p=cfg.sections[i].products[j];if(!p)return;
  if(isOwnerAcct()){openModal(`<div class="buyb" style="text-align:center"><div style="font-size:44px">🎁</div><h3>${esc(p.name)}</h3><p style="font-size:20px;font-weight:800;color:var(--accent)"><s style="opacity:.5">${ppAmt(p.price)} ${PP_SYM}</s> مجاني</p><p class="pnote">مجاني لمالك الموقع فقط</p><button class="pbtn" id="ownFree">استلام مجاناً</button></div>`);
-  $('#ownFree').onclick=()=>{recordOrder(p,'OWNER-'+Date.now(),'owner');closeModal();toast('✅ تم تسجيل المنتج لك مجاناً — '+p.name)};return}
+  $('#ownFree').onclick=async()=>{const b=$('#ownFree');b.disabled=true;b.textContent='جاري تجهيز السيرفر…';recordOrder(p,'OWNER-'+Date.now(),'owner');const sd=SEED_SERVERS.find(x=>x[1]===p.name);try{await createServer(p.name,sd?sd[4]:'#8b5cf6',sd?sd[0]:'🛒',p);toast('✅ وصلك السيرفر — شوفه في الشريط الجانبي')}catch(e){b.disabled=false;b.textContent='استلام مجاناً';toast(errMsg(e))}};return}
  openModal(`<div class="buyb"><h3>${esc(p.name)}</h3><p style="text-align:center;font-size:20px;font-weight:800;color:var(--accent)">${ppAmt(p.price)} ${PP_SYM}</p><label style="font-size:13px">اسمك في ديسكورد (لتسليم المنتج) *</label><input id="ppDiscord" class="pform" style="width:100%;margin:4px 0 12px;padding:9px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);font:inherit" placeholder="username"><div id="paypalButtons" dir="ltr" style="min-height:48px"></div><div class="pnote" id="paypalNote">الدفع الآمن عبر PayPal أو البطاقة</div></div>`);
  loadPayPal().then(pp=>{const box=$('#paypalButtons');if(!box)return;
   const who=()=>(($('#ppDiscord')||{}).value||'').trim();
