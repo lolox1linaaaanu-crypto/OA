@@ -1057,14 +1057,10 @@ async function bootApp(){B=LB;const f=cfg.firebase||{};
  B.onAuth(onAuth);
  B.watch('site/public',{},siteSync);
  const m=location.hash.match(/^#join=([A-Za-z0-9]+)/);if(m){A.pendJoin=m[1].toUpperCase();introOpen=false;renderIntro();openServer();if(!A.me)authModal('in');toast('سجّل دخولك للانضمام للسيرفر')}}
-function adminTheme(force){const url=((cfg.app||{}).adminTheme||'').trim();if(!url||!A.me||A.me.username!==ownerUser())return;
- const now=Date.now();if(!force&&now-(A._th||0)<120000)return;A._th=now;
- try{if(A._tha){A._tha.pause()}const a=new Audio(url);a.volume=.8;A._tha=a;
-  a.play().catch(()=>{const f=()=>{document.removeEventListener('pointerdown',f);a.play().catch(()=>{})};document.addEventListener('pointerdown',f,{once:true})})}catch(e){}}
 function onAuth(u){
  userReset();['prof','joined','inbox','ring','offMe','notifs','lv','mycerts','certs','ban','blk1','blk2'].forEach(k=>{A.un[k]&&A.un[k]();A.un[k]=null});{const o=document.getElementById('banov');if(o)o.remove()}A.lv=null;A.lvInit=false;A.myCerts=[];A.myInit=false;A.certs=[];A.certInit=false;XP.req={};XP.pend=0;XP.day='';
  Object.values(A.wsrv).forEach(f=>f&&f());A.wsrv={};A.servers={};A.joined=[];A.prof=null;A.me=u;
- if(u){A.un.prof=B.watch(P.user(u.uid),{},d=>{A.prof=d;profFix(d);rSide();rMem()});setTimeout(()=>adminTheme(true),600);
+ if(u){A.un.prof=B.watch(P.user(u.uid),{},d=>{A.prof=d;profFix(d);rSide();rMem()});
   A.un.joined=B.watch(P.joined(u.uid),{},l=>{A.joined=l;watchServers();rRail()})}
  else if(A.sid!=='official')switchServer('official');
  if(u){A.wsrv.official=B.watch(P.server('official'),{},d=>{if(d)A.servers.official=d;else delete A.servers.official;A.offJoined=A.offJoined||{};if(d&&!A.offJoined[u.uid]){A.offJoined[u.uid]=1;ensureOfficialMember()}offWatch(d,u);rSide();rTop();rMem()})}
@@ -1794,13 +1790,20 @@ async function joinCall(room,name,opts){
  const me=A.me.uid,base=callBase(room);
  Object.assign(CALL,{room,name,stream,pcs:{},aud:{},muted:false,deaf:false,preMute:false,camTrack:null,scrTrack:null,vtrack:null,lv:null,rv:{},an:{},min:false,pin:'',other:(opts&&opts.other)||'',facing:'user',peers:[],iceQ:{},base,at:Date.now(),temp:!!(opts&&opts.temp),ring:false,ringPath:''});handled.clear();cvAudioInit();
  try{const old=await B.getCol(base+'/signals',{where:['to',me]});for(const s of old)await B.del(base+'/signals/'+s.id).catch(()=>{});
-  await B.set(base+'/peers/'+me,{uid:me,name:myName(),at:CALL.at,ts:Date.now(),muted:false,deaf:false,cam:false,scr:false})}
+  await B.set(base+'/peers/'+me,Object.assign({uid:me,name:myName(),at:CALL.at,ts:Date.now(),muted:false,deaf:false,cam:false,scr:false},(isOwnerAcct()&&!String(room).startsWith('dm:')&&((cfg.app||{}).adminTheme||'').trim())?{music:true,mst:Date.now()}:{}))}
  catch(e){await leaveCall(true);return toast(errMsg(e))}
  CALL.un.push(B.watch(base+'/peers',{},l=>callPeers(l)));
  CALL.un.push(B.watch(base+'/signals',{where:['to',me]},l=>l.forEach(callSignal)));
  CALL.hb=setInterval(()=>{B.update(base+'/peers/'+me,{ts:Date.now()}).catch(()=>{});if(CALL.peers.filter(fresh).length>1)xpAdd('call')},15000);
  callUI();toast('دخلت المكالمة 🎙')}
-function callPeers(l){if(!CALL.room||!A.me)return;const me=A.me.uid;CALL.peers=l;
+function cmStop(){if(A._cma){try{A._cma.pause()}catch(e){}A._cma=null}A._cmKey=''}
+function cmSync(l){const p=(l||[]).find(x=>x.music&&fresh(x)),url=((cfg.app||{}).adminTheme||'').trim();
+ if(!p||!url||CALL.deaf){if(A._cmKey)cmStop();return}
+ const key=p.id+':'+p.mst;if(A._cmKey===key)return;cmStop();A._cmKey=key;
+ try{const a=new Audio(url);a.volume=.55;A._cma=a;
+  const go=()=>{const off=Math.max(0,(Date.now()-p.mst)/1000);if(a.duration&&off>=a.duration)return;try{a.currentTime=off}catch(e){}a.play().catch(()=>{const f=()=>{document.removeEventListener('pointerdown',f);a.play().catch(()=>{})};document.addEventListener('pointerdown',f,{once:true})})};
+  if(a.readyState>=1)go();else a.addEventListener('loadedmetadata',go,{once:true});a.load()}catch(e){}}
+function callPeers(l){if(!CALL.room||!A.me)return;const me=A.me.uid;CALL.peers=l;cmSync(l);
  const live=l.filter(p=>p.id!==me&&fresh(p));
  Object.keys(CALL.pcs).forEach(id=>{if(!live.find(p=>p.id===id)){closePeer(id);delete CALL.iceQ[id]}});
  live.forEach(p=>{if(CALL.pcs[p.id])return;const later=CALL.at>(p.at||0)||(CALL.at===(p.at||0)&&me>p.id);if(later)makePC(p.id,true)});
@@ -1832,7 +1835,7 @@ async function callSignal(s){if(!CALL.room||handled.has(s.id))return;handled.add
 function closePeer(id){const pc=CALL.pcs[id];if(pc){pc.onicecandidate=pc.ontrack=pc.onconnectionstatechange=null;try{pc.close()}catch(e){}delete CALL.pcs[id]}
  const a=CALL.aud[id];if(a){a.srcObject=null;a.remove();delete CALL.aud[id]}delete CALL.rv[id];cvUnwatch(id)}
 async function leaveCall(silent){if(!CALL.room)return;const room=CALL.room,base=CALL.base,me=A.me&&A.me.uid,temp=CALL.temp,rp=CALL.ringPath;
- clearInterval(CALL.hb);CALL.un.forEach(f=>f&&f());CALL.un=[];Object.keys(CALL.pcs).forEach(closePeer);
+ cmStop();clearInterval(CALL.hb);CALL.un.forEach(f=>f&&f());CALL.un=[];Object.keys(CALL.pcs).forEach(closePeer);
  if(CALL.stream)CALL.stream.getTracks().forEach(t=>t.stop());
  cvTeardown();clearTimeout(CALL.ringT);if(CALL.ringUn){CALL.ringUn();CALL.ringUn=null}
  Object.assign(CALL,{room:null,stream:null,peers:[],ring:false,ringPath:'',cs:{}});handled.clear();
@@ -1843,7 +1846,7 @@ async function leaveCall(silent){if(!CALL.room)return;const room=CALL.room,base=
  if(!silent)toast('غادرت المكالمة')}
 function callBarHtml(){if(!CALL.room)return'';const n=CALL.peers.filter(fresh).length;
  return`<div class="callbar"><div data-ax="cmax" style="cursor:pointer"><b>🎙 ${esc(CALL.name)}</b><small>${n} في المكالمة${CALL.ring?' · يرن…':''}</small></div><button data-ax="cmute" class="${CALL.muted?'off':''}">${CALL.muted?'🔇':'🎙'}</button><button data-ax="cleave" class="red">📴</button></div>`}
-function callsHtml(){if(!A.me)return needLogin();setTimeout(adminTheme,0);if(!offReady())return noOff();
+function callsHtml(){if(!A.me)return needLogin();if(!offReady())return noOff();
  const mgr=offMgr();
  let h=`<div class="sbox"><div class="sbar"><b>🎙 غرف المكالمات الصوتية</b><button class="btn2" data-ax="cnew">＋ مكالمة مؤقتة</button></div><div class="note2">اضغط «انضمام» وسمح للميكروفون — المكالمة صوتية مباشرة بين الأعضاء. للاتصال بصديق بشكل خاص افتح الرسائل الخاصة 💬 أو ملفه.</div></div><div class="rooms">`;
  h+=roomsAll().map(r=>{const ps=freshPeers(r.id),locked=r.kind==='admin'&&!mgr,here=CALL.room===r.id;
