@@ -1226,6 +1226,19 @@ async function reactTo(id,k){if(!A.me)return authModal('in');const m=A.msgs.find
 async function saveEdit(){const t=$('#medit').value.trim(),id=A.edit;A.edit=null;if(!t){rMsgs();return}try{await B.update(msgPath(id),{text:t,edited:true})}catch(e){toast(errMsg(e));rMsgs()}}
 
 /* ---------- servers / channels / roles ---------- */
+
+const ROLE_FAM=[['محارب','#ef4444'],['فارس','#f97316'],['قناص','#eab308'],['ساحر','#a855f7'],['تاجر','#22c55e'],['مبدع','#ec4899'],['فنان','#f472b6'],['مشجع','#0ea5e9'],['داعم','#14b8a6'],['نخبة','#6366f1'],['خبير','#3b82f6'],['حارس','#64748b'],['بطل','#f59e0b'],['نجم','#fbbf24'],['سفير','#06b6d4'],['صقر','#b45309'],['ثعلب','#ea580c'],['أسد','#ca8a04'],['ذئب','#475569'],['ملكي','#c026d3']];
+const ROLE_RNK=['مبتدئ','متدرّب','متقدّم','محترف','خبير','نخبة','أسطورة','ملحمي','ملكي','خالد'];
+function roleSeedList(){const o=[];let pos=10;
+ const sp=[['VIP','#ec4899',1.25,{send:1,attach:1},'رتبة مميزة: +25% XP وإبراز الاسم باللون'],['VIP+','#f43f5e',1.5,{send:1,attach:1},'+50% XP وأولوية الدعم'],['VIP++','#fb7185',2,{send:1,attach:1},'ضعف XP وكل مزايا VIP+'],['VIP Diamond','#22d3ee',2.5,{send:1,attach:1},'2.5× XP وأعلى رتب الدعم المميز'],
+  ['مشرف مبتدئ','#f59e0b',1,{send:1,attach:1,manageMessages:1},'يحذف الرسائل المخالفة'],['مشرف','#f59e0b',1,{send:1,attach:1,manageMessages:1,kick:1},'يحذف الرسائل ويطرد المخالفين'],['مشرف كبير','#d97706',1,{send:1,attach:1,manageMessages:1,kick:1,manageChannels:1},'يدير القنوات والمشرفين'],['مدير مبسّط','#10b981',1,{send:1,attach:1,manageMessages:1,kick:1,manageChannels:1,manageRoles:1},'تحكم كامل بدون صلاحية مدير النظام'],
+  ['داعم السيرفر','#8b5cf6',1.5,{send:1,attach:1},'رتبة شكر للداعمين +50% XP'],['موثّق','#38bdf8',1.1,{send:1,attach:1},'حساب موثّق'],['صانع محتوى','#f97316',1.3,{send:1,attach:1},'+30% XP لصنّاع المحتوى'],['شريك','#84cc16',1.4,{send:1,attach:1},'شركاء السيرفر']];
+ sp.forEach(([n,c,m,pr,d],i)=>o.push({id:'seed_s'+i,name:n,color:c,xpMult:m,perms:pr,desc:d,position:pos++}));
+ ROLE_FAM.forEach(([f,c],fi)=>ROLE_RNK.forEach((r,ri)=>o.push({id:'seed_'+fi+'_'+ri,name:f+' '+r,color:c,xpMult:Math.round((1+ri*0.04)*100)/100,perms:ri>=2?{send:1,attach:1}:{send:1},desc:'رتبة '+f+' مستوى '+(ri+1)+': +'+Math.round(ri*4)+'% XP'+(ri>=2?' وإرفاق الصور':''),position:pos++})));
+ return o}
+async function seedRoles(){if(!perm('manageRoles'))return;const l=roleSeedList();if(!await askC('إضافة '+l.length+' رتبة جاهزة (مع مزايا XP وصلاحيات)؟'))return;
+ const have=new Set(A.roles.map(r=>r.id));const todo=l.filter(r=>!have.has(r.id));toast('جاري إضافة '+todo.length+' رتبة…');
+ try{for(let i=0;i<todo.length;i+=20)await Promise.all(todo.slice(i,i+20).map(r=>{const pr={};Object.keys(r.perms).forEach(k=>pr[k]=true);return B.set(P.roles(A.sid)+'/'+r.id,{name:r.name,color:r.color,position:r.position,perms:pr,xpMult:r.xpMult,desc:r.desc})}));toast('✅ تمت إضافة '+todo.length+' رتبة');refreshSettings()}catch(e){toast(errMsg(e))}}
 async function createServer(name,color,emoji,prod){
  const uid2=A.me.uid,sid=B.newId(),code=rnd(6);
  await B.set(P.server(sid),{name,color,emoji:emoji||'',image:'',ownerId:uid2,createdAt:B.now(),inviteCode:code});
@@ -1234,7 +1247,7 @@ async function createServer(name,color,emoji,prod){
  await B.set(P.roles(sid)+'/everyone',{name:'@everyone',color:'',position:0,system:true,perms:{send:true,attach:true}});
  await B.set(P.roles(sid)+'/mod',{name:'مشرف',color:'#f59e0b',position:1,perms:{manageChannels:true,manageMessages:true,kick:true,send:true,attach:true}});
  const c1=B.newId(),c2=B.newId();
- if(prod){await B.set(P.roles(sid)+'/vip',{name:'VIP',color:'#ec4899',position:2,perms:{send:true,attach:true}});await B.set(P.roles(sid)+'/active',{name:'عضو نشط',color:'#22c55e',position:3,perms:{send:true,attach:true}})}
+ if(prod){await B.set(P.roles(sid)+'/vip',{name:'VIP',color:'#ec4899',position:2,perms:{send:true,attach:true},xpMult:1.25});await B.set(P.roles(sid)+'/sadmin',{name:'مدير مبسّط',color:'#10b981',position:4,perms:{manageChannels:true,manageRoles:true,kick:true,manageMessages:true,send:true,attach:true},desc:'تحكم كامل بالسيرفر بدون صلاحية مدير النظام'});await B.set(P.roles(sid)+'/active',{name:'عضو نشط',color:'#22c55e',position:3,perms:{send:true,attach:true}})}
  await B.set(P.chans(sid)+'/'+c1,{name:'عام',type:'text',category:'قنوات نصية',private:false,allowedRoles:[],position:0});
  await B.set(P.chans(sid)+'/'+c2,{name:'الإعلانات',type:'announce',category:'قنوات نصية',private:false,allowedRoles:[],position:1});
  if(prod){let pos=2;const add=async(n,t,cat)=>{await B.set(P.chans(sid)+'/'+B.newId(),{name:n,type:t,category:cat,private:false,allowedRoles:[],position:pos++})};
@@ -1286,7 +1299,7 @@ function openSettings(tab){A.set.open=true;if(tab)A.set.tab=tab;const s=A.server
   if(A.set.role){const r=A.set.role==='new'?{name:'',color:'#8b5cf6',perms:{send:true,attach:true}}:A.roles.find(x=>x.id===A.set.role);if(!r){A.set.role=null;return openSettings()}
    const ev=r.id==='everyone';
    h+=`<form data-form="role"><label class="l2">اسم الدور<input name="nm" value="${esc(r.name)}" ${ev?'disabled':''} maxlength="30"></label>${ev?'':`<label class="l2">اللون<input type="color" name="color" value="${esc(r.color||'#8b5cf6')}" style="height:42px;padding:2px"></label>`}<div class="note2">الصلاحيات</div>${PERMS.map(([k,l])=>`<label class="chk"><input type="checkbox" name="p_${k}" ${r.perms&&r.perms[k]?'checked':''}> ${l}</label>`).join('')}<button class="pbtn">حفظ الدور</button></form><button class="opt2" data-ax="rolelist">← رجوع للأدوار</button>${!ev&&A.set.role!=='new'?`<button class="opt2 red" data-ax="roledel" data-id="${r.id}">🗑 حذف الدور</button>`:''}`}
-  else{h+=`${perm('manageRoles')?'<button class="opt2" data-ax="rolenew">＋ دور جديد</button>':''}`+[...rolesDesc(),...A.roles.filter(r=>r.id==='everyone')].map(r=>`<div class="lrow"><span class="dot2" style="background:${esc(r.color||'#888')}"></span><span>${esc(r.name)}</span>${perm('manageRoles')?`${r.id!=='everyone'?`<button class="sm2" data-ax="roleup" data-id="${r.id}">↑</button><button class="sm2" data-ax="roledown" data-id="${r.id}">↓</button>`:''}<button class="sm2" data-ax="roleedit" data-id="${r.id}">تعديل</button>`:''}</div>`).join('')}}
+  else{h+=`${perm('manageRoles')?'<button class="opt2" data-ax="rolenew">＋ دور جديد</button><button class="opt2" data-ax="seedroles">📦 إضافة 200+ رتبة جاهزة (VIP وVIP+ وغيرها)</button>':''}`+[...rolesDesc(),...A.roles.filter(r=>r.id==='everyone')].map(r=>`<div class="lrow"><span class="dot2" style="background:${esc(r.color||'#888')}"></span><span>${esc(r.name)}</span>${perm('manageRoles')?`${r.id!=='everyone'?`<button class="sm2" data-ax="roleup" data-id="${r.id}">↑</button><button class="sm2" data-ax="roledown" data-id="${r.id}">↓</button>`:''}<button class="sm2" data-ax="roleedit" data-id="${r.id}">تعديل</button>`:''}</div>`).join('')}}
  else if(T2==='mem'){h+=A.members.map(m=>`<div class="lrow">${av(m.name,m.avatar,'sm')}<span style="color:${esc(roleColor(m)||'inherit')}">${esc(m.name)}${m.id===s.ownerId?' 👑':''}</span><button class="sm2" data-ax="member" data-id="${m.id}">الأدوار</button></div>`).join('')}
  else{h+=`<div class="codebox">${esc(s.inviteCode||'—')}</div><button class="opt2" data-ax="copy" data-v="${esc(s.inviteCode)}">نسخ الكود</button><button class="opt2" data-ax="copy" data-v="${esc(location.href.split('#')[0]+'#join='+s.inviteCode)}">نسخ رابط الدعوة</button><button class="opt2 red" data-ax="invregen">🔄 إنشاء كود جديد (يبطل القديم)</button>`}
  openModal(h,'wide')}
@@ -1416,7 +1429,7 @@ async function axAct(a,el){const d=el.dataset;
   if(A.pd.j<0)sc.products.push(item);else{item.id=sc.products[A.pd.j].id;item.visible=sc.products[A.pd.j].visible;sc.products[A.pd.j]=item}
   save();closeModal();rMsgs();toast('تم حفظ المنتج');break}
  case'visprod':{if(!isAdmin)break;const pr=cfg.sections[+d.i].products[+d.j];pr.visible=pr.visible===false;save();rMsgs();break}
- case'seedsrv':seedServers(+d.i);break;case'delprod':if(isAdmin&&await askC('حذف المنتج؟')){cfg.sections[+d.i].products.splice(+d.j,1);save();rMsgs()}break;
+ case'seedsrv':seedServers(+d.i);break;case'seedroles':seedRoles();break;case'delprod':if(isAdmin&&await askC('حذف المنتج؟')){cfg.sections[+d.i].products.splice(+d.j,1);save();rMsgs()}break;
  case'buy':buyModal(+d.i,+d.j);break;
  case'ovis':{const m=cfg.sections[+d.i].messages[+d.j];m.visible=m.visible===false;save();rMsgs();break}
  case'odel':if(await askC('حذف الرسالة؟')){cfg.sections[+d.i].messages.splice(+d.j,1);save();rMsgs()}break;
@@ -1970,9 +1983,12 @@ function lvInfo(xp){const raw=lvOf(xp),mx=lvMax(),L=Math.max(1,raw),lo=raw>=1?xp
 const myXp=()=>(A.lv&&A.lv.xp)||0;
 const XP={pend:0,t:{},tm:null,busy:false,lastW:0,day:'',setDay:'',req:{}};
 function xpAdd(kind){if(!lvOn()||!A.me)return;const c={msg:[lvN('msgXp',5),lvN('msgCd',60)*1000],post:[lvN('postXp',15),300000],call:[lvN('callXp',3),55000]}[kind];if(!c||!c[0])return;
- const now=Date.now();if(now-(XP.t[kind]||0)<c[1])return;XP.t[kind]=now;XP.pend+=c[0];
+ const now=Date.now();if(now-(XP.t[kind]||0)<c[1])return;XP.t[kind]=now;XP.pend+=Math.round(c[0]*xpMult());
  const day=new Date().toISOString().slice(0,10);if(XP.day!==day){XP.day=day;if(!A.lv||A.lv.day!==day){XP.pend+=lvN('dailyXp',20);XP.setDay=day}}
  xpSched()}
+function xpMult(){if(!A.me||!A.offMe)return 1;const t=Date.now();
+ if(!XP.rmBusy&&t-(XP.rmT||0)>300000){XP.rmBusy=1;XP.rmT=t;B.getCol(P.roles('official')).then(l=>{const ids=A.offMe&&A.offMe.roleIds||[];XP.rm=Math.min(5,Math.max(1,...ids.map(id=>((l.find(r=>r.id===id)||{}).xpMult)||1)))}).catch(()=>{}).finally(()=>{XP.rmBusy=0})}
+ return XP.rm||1}
 function xpSched(){if(XP.tm||!XP.pend)return;const wait=Math.max(1500,21500-(Date.now()-XP.lastW));XP.tm=setTimeout(xpFlush,wait)}
 async function xpFlush(){XP.tm=null;if(!A.me||XP.pend<=0||XP.busy)return;XP.busy=true;
  const d=Math.min(25,XP.pend),patch={xp:B.inc(d),t:B.now(),name:myName(),username:A.me.username};if(XP.setDay)patch.day=XP.setDay;
