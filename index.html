@@ -1648,7 +1648,7 @@ addEventListener('pagehide',()=>{if(CALL.room)leaveCall(true)});
 /* ---------- direct messages ---------- */
 function dmSideHtml(){const l=A.inbox.slice().sort((a,b)=>(b.time||0)-(a.time||0));
  return`<div class="sd-head"><b>💬 الرسائل الخاصة</b></div><div class="sd-list"><button class="btn2 wide" data-ax="newdm">＋ محادثة جديدة</button><button class="btn2 wide" data-ax="newdmcall">📞 اتصال بصديق</button>${l.map(x=>`<button class="dmrow${A.dm&&A.dm.uid===x.id?' on':''}" data-ax="dmopen" data-id="${esc(x.id)}">${av(x.name,uinfo(x.id).avatar,'sm')}<span><b>${esc(x.name||'—')}</b><small>${esc((x.last||'').slice(0,40))}</small></span>${x.unread>0?`<em class="bdg">${x.unread}</em>`:''}</button>`).join('')||'<div class="empty2">لا توجد محادثات بعد.<br>اضغط «محادثة جديدة» أو افتح ملف أي عضو.</div>'}</div>`}
-function openDM(uid,name){if(!A.me)return authModal('in');if(uid===A.me.uid)return;
+function openDM(uid,name){if(!A.me)return authModal('in');
  closeModal();introOpen=false;renderIntro();if($('#srv').hidden)openServer();
  switchServer('dm');A.dm={uid,name:name||uinfo(uid).name||'—'};A.cid=pairId(A.me.uid,uid);A.v='chat';A.stick=true;watchMsgs();dmRead();rAll();setView()}
 function dmRead(){const x=A.dm&&A.inboxMap[A.dm.uid];if(x&&x.unread>0)B.update(`users/${A.me.uid}/inbox/${A.dm.uid}`,{unread:0}).catch(()=>{})}
@@ -2031,7 +2031,7 @@ async function levelModal(keep){if(!A.me)return authModal('in');A.lvm=true;
  draw();
  if(keep!==true){try{const l=await B.getCol('levels');top=A.lvTop=l.sort((a,b)=>(b.xp||0)-(a.xp||0)).slice(0,10);if(!$('#modal').hidden&&$('#lvbox'))draw()}catch(e){}}}
 async function banToggle(uid){const u=(A.dash.d.users||[]).find(x=>x.id===uid)||{id:uid},isB=!!(A.dash.d.bans||{})[uid];
- if(!isB&&u.username===ownerUser())return toast('ما تقدر تحظر حساب المالك');
+ if(!isB&&uid===A.me.uid)return toast('ما تقدر تحظر حسابك الحالي');
  if(!await askC(isB?'فك الحظر عن @'+(u.username||'')+'؟':'حظر @'+(u.username||'')+'؟ ما راح يقدر يرسل أو ينشر أو يتصل.'))return;
  try{if(isB)await B.del('bans/'+uid);else await B.set('bans/'+uid,{username:u.username||'',name:u.name||'',time:B.now(),by:A.me.username});toast(isB?'تم فك الحظر':'🚫 تم الحظر');dashOpen(A.dash.tab)}catch(e){toast(errMsg(e))}}
 function banWatch(u){A.un.ban=B.watch('bans/'+u.uid,{},d=>{let o=document.getElementById('banov');
