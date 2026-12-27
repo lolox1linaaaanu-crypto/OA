@@ -1075,7 +1075,7 @@ async function bootApp(){B=LB;const f=cfg.firebase||{};
 function onAuth(u){
  userReset();['prof','joined','inbox','ring','offMe','notifs','lv','mycerts','certs','ban','blk1','blk2'].forEach(k=>{A.un[k]&&A.un[k]();A.un[k]=null});{const o=document.getElementById('banov');if(o)o.remove()}A.lv=null;A.lvInit=false;A.myCerts=[];A.myInit=false;A.certs=[];A.certInit=false;XP.req={};XP.pend=0;XP.day='';
  Object.values(A.wsrv).forEach(f=>f&&f());A.wsrv={};A.servers={};A.joined=[];A.prof=null;A.me=u;
- if(u){A.un.prof=B.watch(P.user(u.uid),{},d=>{A.prof=d;profFix(d);rSide();rMem()});
+ if(u){A.un.prof=B.watch(P.user(u.uid),{},d=>{A.prof=d;if(d&&d.lang&&window.trSync)trSync(d.lang);profFix(d);rSide();rMem()});
   A.un.joined=B.watch(P.joined(u.uid),{},l=>{A.joined=l;watchServers();rRail()})}
  else if(A.sid!=='official')switchServer('official');
  if(u){A.wsrv.official=B.watch(P.server('official'),{},d=>{if(d)A.servers.official=d;else delete A.servers.official;A.offJoined=A.offJoined||{};if(d&&!A.offJoined[u.uid]){A.offJoined[u.uid]=1;ensureOfficialMember()}offWatch(d,u);rSide();rTop();rMem()})}
@@ -1302,7 +1302,7 @@ function inviteModal(){const s=A.servers[A.sid];if(!s)return;const link=location
  openModal(`<h3>دعوة الأصدقاء</h3><p>شارك هذا الكود أو الرابط</p><div class="codebox">${esc(s.inviteCode||'—')}</div><button class="opt2" data-ax="copy" data-v="${esc(s.inviteCode)}">نسخ الكود</button><button class="opt2" data-ax="copy" data-v="${esc(link)}">نسخ رابط الدعوة</button>`)}
 function chanModal(id,cat){const c=id?A.chans.find(x=>x.id===id):null;const cats=[...new Set(A.chans.map(x=>x.category||'قنوات'))];
  openModal(`<h3>${c?'تعديل القناة':'قناة جديدة'}</h3><form data-form="chan" data-id="${id||''}"><label class="l2">اسم القناة<input name="nm" value="${esc(c?c.name:'')}" maxlength="40"></label><label class="l2">التصنيف<input name="cat" list="catl" value="${esc(c?c.category||'':(cat||cats[0]||'قنوات نصية'))}"></label><datalist id="catl">${cats.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><label class="l2">النوع<select name="type"><option value="text" ${c&&c.type==='text'||!c?'selected':''}>نصية</option><option value="announce" ${c&&c.type==='announce'?'selected':''}>إعلانات (الكتابة للمشرفين فقط)</option></select></label><label class="chk"><input type="checkbox" name="priv" ${c&&c.private?'checked':''}> قناة خاصة (تظهر فقط للأدوار المحددة)</label><div class="note2">الأدوار المسموح لها بالقناة الخاصة:</div>${rolesDesc().map(r=>`<label class="chk"><input type="checkbox" name="r_${r.id}" ${c&&(c.allowedRoles||[]).includes(r.id)?'checked':''}> <span class="dot2" style="background:${esc(r.color||'#888')}"></span>${esc(r.name)}</label>`).join('')||'<div class="note2">أنشئ أدواراً من إعدادات السيرفر أولاً.</div>'}<button class="pbtn">${c?'حفظ':'إنشاء'}</button></form>${c?'<button class="opt2 red" data-ax="delchan" data-id="'+c.id+'">🗑 حذف القناة</button>':''}`)}
-function profileModal(){openModal(`<h3>حسابي</h3><div style="display:flex;justify-content:center;margin:10px 0">${av(myName(),A.prof&&A.prof.avatar,'lg')}</div><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button class="opt2" style="width:auto" data-ax="avatar">🖼 تغيير الصورة</button>${A.prof&&A.prof.avatar?'<button class="opt2 red" style="width:auto" data-ax="avatarclr">حذف</button>':''}</div><form data-form="profile"><label class="l2">الاسم الظاهر<input name="dn" value="${esc(myName())}" maxlength="30"></label><button class="pbtn">حفظ</button></form><form data-form="chpw" style="margin-top:8px"><label class="l2">كلمة السر الحالية (اتركها فاضية إذا نسيتها)<input name="op" type="password" autocomplete="current-password"></label><label class="l2">كلمة السر الجديدة<input name="np" type="password" autocomplete="new-password"></label><label class="l2">تأكيد الجديدة<input name="np2" type="password" autocomplete="new-password"></label><button class="pbtn">🔑 تغيير كلمة السر</button></form><button class="opt2" data-ax="lvl">🏆 مستواي وشهاداتي</button><button class="opt2" data-ax="req">📨 إرسال طلب للإدارة</button><button class="opt2 red" data-ax="logout">تسجيل الخروج</button>`)}
+function profileModal(){openModal(`<h3>حسابي</h3><div style="display:flex;justify-content:center;margin:10px 0">${av(myName(),A.prof&&A.prof.avatar,'lg')}</div><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button class="opt2" style="width:auto" data-ax="avatar">🖼 تغيير الصورة</button>${A.prof&&A.prof.avatar?'<button class="opt2 red" style="width:auto" data-ax="avatarclr">حذف</button>':''}</div><button class="opt2 notranslate" type="button" onclick="trOpen()">🌐 لغة البرنامج / App language</button><form data-form="profile"><label class="l2">الاسم الظاهر<input name="dn" value="${esc(myName())}" maxlength="30"></label><button class="pbtn">حفظ</button></form><form data-form="chpw" style="margin-top:8px"><label class="l2">كلمة السر الحالية (اتركها فاضية إذا نسيتها)<input name="op" type="password" autocomplete="current-password"></label><label class="l2">كلمة السر الجديدة<input name="np" type="password" autocomplete="new-password"></label><label class="l2">تأكيد الجديدة<input name="np2" type="password" autocomplete="new-password"></label><button class="pbtn">🔑 تغيير كلمة السر</button></form><button class="opt2" data-ax="lvl">🏆 مستواي وشهاداتي</button><button class="opt2" data-ax="req">📨 إرسال طلب للإدارة</button><button class="opt2 red" data-ax="logout">تسجيل الخروج</button>`)}
 function memberModal(id){const m=A.members.find(x=>x.id===id);if(!m)return;const s=A.servers[A.sid],own=s&&s.ownerId;
  const canRoles=perm('manageRoles')&&m.id!==own;
  openModal(`<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${av(m.name,m.avatar,'lg')}<h3 style="color:${esc(roleColor(m)||'#fff')}">${esc(m.name)}${m.id===own?' 👑':''}</h3></div>${A.me&&m.id!==A.me.uid?`<button class="opt2" data-ax="mdm" data-id="${esc(m.id)}" data-n="${esc(m.name)}">💬 رسالة خاصة</button><button class="opt2" data-ax="mcall" data-id="${esc(m.id)}" data-n="${esc(m.name)}">📞 اتصال صوتي</button>`:''}<div class="note2" style="margin:8px 0">الأدوار</div><input id="rsearch" class="pw" placeholder="🔍 ابحث عن رتبة…" style="margin-bottom:8px"><div class="rchips" style="max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch">${rolesDesc().slice().sort((a,b)=>((m.roleIds||[]).includes(b.id)?1:0)-((m.roleIds||[]).includes(a.id)?1:0)).map(r=>{const on=(m.roleIds||[]).includes(r.id);return canRoles?`<button class="rchip${on?' on':''}" data-ax="mrole" data-id="${m.id}" data-r="${r.id}">${esc(r.name)}</button>`:(on?`<span class="rchip on">${esc(r.name)}</span>`:'')}).join('')||'<span class="note2">لا توجد أدوار</span>'}</div>${perm('kick')&&A.sid!=='official'&&m.id!==own&&m.id!==A.me.uid?`<button class="opt2 red" data-ax="kick" data-id="${m.id}">طرد من السيرفر</button>`:''}`);
@@ -2241,7 +2241,7 @@ async function adoptFull(){if(!isAdmin||!B||B.name!=='firebase'||!isOwnerAcct())
 window.addEventListener('hashchange',()=>{if(location.hash==='#admin'&&!isAdmin)askLogin()});
 </script>
 <style>
-#trBtn{position:fixed;left:10px;bottom:92px;z-index:900;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,20,30,.82);color:#fff;font-size:20px;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#trBtn{display:none!important;position:fixed;left:10px;bottom:92px;z-index:900;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,20,30,.82);color:#fff;font-size:20px;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .skiptranslate iframe,.goog-te-banner-frame{display:none!important}
 body{top:0!important}
 #goog-gt-tt,.goog-tooltip,.goog-te-balloon-frame{display:none!important}
@@ -2264,9 +2264,11 @@ function loadW(cb){if(window.google&&google.translate&&google.translate.Translat
  window.googleTranslateElementInit=function(){new google.translate.TranslateElement({pageLanguage:'ar',autoDisplay:false},'google_translate_element');cb&&setTimeout(cb,300)};
  if(document.getElementById('gtjs'))return;var s=document.createElement('script');s.id='gtjs';s.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';s.onerror=function(){try{toast('تعذّر تحميل الترجمة — تحقق من الإنترنت')}catch(e){}};document.head.appendChild(s)}
 function combo(){return document.querySelector('select.goog-te-combo')}
-function apply(c){
+function saveP(c,fromP){if(fromP)return Promise.resolve();try{if(A&&A.me&&B)return Promise.race([B.merge(P.user(A.me.uid),{lang:c}).catch(function(){}),new Promise(function(r){setTimeout(r,900)})])}catch(e){}return Promise.resolve()}
+function apply(c,fromP){
  try{localStorage.setItem('legends_lang',c)}catch(e){}
- if(c==='ar'){ck('/ar/ar');try{document.cookie='googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT'}catch(e){}setDir('ar');location.reload();return}
+ if(c==='ar'){ck('/ar/ar');try{document.cookie='googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT'}catch(e){}setDir('ar');saveP(c,fromP).then(function(){location.reload()});return}
+ saveP(c,fromP);
  ck('/ar/'+c);setDir(c);
  var n=0,t=setInterval(function(){var s=combo();n++;if(s){clearInterval(t);s.value=c;s.dispatchEvent(new Event('change'))}else if(n>40){clearInterval(t);location.reload()}},250);
  loadW();
@@ -2278,7 +2280,7 @@ function open(){
  draw();document.getElementById('trq').oninput=draw;
  document.getElementById('trl').onclick=function(e){var b=e.target.closest('[data-l]');if(!b)return;try{closeModal()}catch(x){}apply(b.dataset.l)};
 }
-document.getElementById('trBtn').onclick=open;
+document.getElementById('trBtn').onclick=open;window.trOpen=open;window.trSync=function(c){if(c&&c!==cur())apply(c,true)};
 var c0=cur();if(c0!=='ar'){setDir(c0);ck('/ar/'+c0);loadW()}
 })();
 </script>
