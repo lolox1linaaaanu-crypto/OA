@@ -796,7 +796,7 @@ function render(){
  h+=blk('protect',`<section class="blk">${T('protectTitle','h2','sh')}<div class="pan grid">${cfg.protections.map((c,i)=>vis(c)?`<div class="card pcard${hid(c)}" style="--c:${esc(c.color)}">${T(`protections.${i}.title`,'h3')}${T(`protections.${i}.desc`,'p')}${icon(c.icon,'big')}</div>`:'').join('')}</div></section>`);
  h+=blk('cta',`<section class="blk cta">${T('cta.title','h2')}${T('cta.text','p')}<button class="btn-join" data-join>${DISCORD}${T('site.joinLabel')}</button></section>`);
  h+=blk('socials',`<section class="blk" style="margin-top:44px">${T('socialsTitle','h2','sh')}<div class="socials">${cfg.intro.items.map((c,i)=>vis(c)?`<a class="soc${hid(c)}" data-tile="${i}"><small data-t="intro.items.${i}.ar">${esc(c.ar)}</small><b data-t="intro.items.${i}.handle">${esc(c.handle)}</b></a>`:'').join('')}</div></section>`);
- h+=`<footer class="foot">${T('site.footer')}<button data-intro-open title="الصفحة التعريفية">${icon('user')}</button><button data-lock title="الأدمن">${icon('lock')}</button></footer>`;
+ h+=`<footer class="foot">${T('site.footer')}<button data-intro-open title="الصفحة التعريفية">${icon('user')}</button>${lockOk()?`<button data-lock title="الأدمن">${icon('lock')}</button>`:''}</footer>`;
  $('#app').innerHTML=h;renderIntro();applyEdit();adminUI();setupFx()}
 
 function applyEdit(root=document){root.querySelectorAll('[data-t]').forEach(e=>e.setAttribute('contenteditable',editMode?'plaintext-only':'false'));document.body.classList.toggle('editing',editMode)}
@@ -821,7 +821,7 @@ function renderIntro(){const el=$('#intro'),n=cfg.intro;
  el.innerHTML=`<div class="i-bg" style="background-image:url('${n.bg||''}')"></div><div class="i-shade"></div><div class="petals">${pet}</div>${n.heroLeft?`<img class="i-art l" src="${esc(n.heroLeft)}" data-img="intro.heroLeft" alt="">`:''}${n.heroRight?`<img class="i-art r" src="${esc(n.heroRight)}" data-img="intro.heroRight" alt="">`:''}
  <div class="i-wrap"><div class="i-top"><span data-t="intro.titleA">${esc(n.titleA)}</span> <em data-t="intro.titleB">${esc(n.titleB)}</em></div><div class="i-user" data-t="intro.username">${esc(n.username)}</div><div class="i-rib" data-t="intro.ribbon">${esc(n.ribbon)}</div>
  <div class="tiles">${n.items.map((c,i)=>vis(c)?`<div class="tile${hid(c)}" data-tile="${i}" style="--i:${i}"><div class="ib">${c.icon?`<img src="${esc(c.icon)}" data-img="intro.items.${i}.icon" alt="">`:`<b>${esc((c.en||'?')[0])}</b>`}</div><div class="tx"><span class="en" data-t="intro.items.${i}.en">${esc(c.en)}</span><span class="hd" data-t="intro.items.${i}.handle">${esc(c.handle)}</span><span class="ar" data-t="intro.items.${i}.ar">${esc(c.ar)}</span></div></div>`:'').join('')}</div>
- <button class="btn-join i-enter" data-enter>${DISCORD}<span data-t="intro.enterLabel">${esc(n.enterLabel)}</span></button><div class="i-bot" data-t="intro.bottom">${esc(n.bottom)}</div></div><button class="i-lock" data-lock>${icon('lock')}</button>`;
+ <button class="btn-join i-enter" data-enter>${DISCORD}<span data-t="intro.enterLabel">${esc(n.enterLabel)}</span></button><div class="i-bot" data-t="intro.bottom">${esc(n.bottom)}</div></div>${lockOk()?`<button class="i-lock" data-lock>${icon('lock')}</button>`:''}`;
  applyEdit(el)}
 function enterSite(){introOpen=false;sessionStorage.setItem('entered','1');renderIntro();scrollTo(0,0)}
 function showIntro(){introOpen=true;bootFx();renderIntro()}
@@ -929,7 +929,7 @@ service cloud.firestore {
       allow read: if signed();
       allow write: if signed() && request.auth.uid == uid;
       allow update: if signed() && (request.auth.token.email == '__OWNER__@legends.app' || mgr('official'))
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified', 'adm']);
       allow delete: if signed() && (request.auth.token.email == '__OWNER__@legends.app' || mgr('official'));
     }
     match /users/{uid}/followers/{f} {
@@ -1022,7 +1022,8 @@ service cloud.firestore {
       match /posts/{pid} {
         allow read: if isMember(sid);
         allow create: if isMember(sid) && request.resource.data.uid == request.auth.uid
-          && (mgr(sid) || get(/databases/$(database)/documents/servers/$(sid)/settings/ugc).data.get(request.resource.data.sec, false) == true);
+          && (mgr(sid) || request.resource.data.sec == ('u_' + request.auth.uid)
+              || get(/databases/$(database)/documents/servers/$(sid)/settings/ugc).data.get(request.resource.data.sec, false) == true);
         allow update: if isMember(sid) && (mgr(sid)
           || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views']));
         allow delete: if isMember(sid) && (resource.data.uid == request.auth.uid || mgr(sid));
@@ -1090,7 +1091,7 @@ async function bootApp(){B=LB;const f=cfg.firebase||{};
  const m=location.hash.match(/^#join=([A-Za-z0-9]+)/);if(m){A.pendJoin=m[1].toUpperCase();introOpen=false;renderIntro();openServer();if(!A.me)authModal('in');toast('سجّل دخولك للانضمام للسيرفر')}}
 function onAuth(u){
  userReset();['prof','joined','inbox','ring','offMe','notifs','lv','mycerts','certs','ban','blk1','blk2'].forEach(k=>{A.un[k]&&A.un[k]();A.un[k]=null});{const o=document.getElementById('banov');if(o)o.remove()}A.lv=null;A.lvInit=false;A.myCerts=[];A.myInit=false;A.certs=[];A.certInit=false;XP.req={};XP.pend=0;XP.day='';
- Object.values(A.wsrv).forEach(f=>f&&f());A.wsrv={};A.servers={};A.joined=[];A.prof=null;A.me=u;
+ Object.values(A.wsrv).forEach(f=>f&&f());A.wsrv={};A.servers={};A.joined=[];A.prof=null;A.me=u;setTimeout(()=>{try{const o=lockOk();if(o!==A._lk){A._lk=o;render()}}catch(e){}},500);
  if(u){A.un.prof=B.watch(P.user(u.uid),{},d=>{A.prof=d;if(d&&d.lang&&window.trSync)trSync(d.lang);profFix(d);rSide();rMem()});
   A.un.joined=B.watch(P.joined(u.uid),{},l=>{A.joined=l;watchServers();rRail()})}
  else if(A.sid!=='official')switchServer('official');
@@ -1480,7 +1481,7 @@ async function axAct(a,el){const d=el.dataset;
  case'dmpick':openDM(d.id,d.n);break;
  case'dmcallpick':closeModal();callUser(d.id,d.n);break;
  case'dmopen':{const x=A.inbox.find(i=>i.id===d.id);if(x&&x.group)openGroup(x.group,x.name);else openDM(d.id,x&&x.name);break}
- case'uprof':userModal(d.id);break;case'follow':followToggle(d.id);break;case'verify':verifyToggle(d.id);break;case'xo':closeModal();xoOpen();break;case'xosolo':xoSolo();break;case'myprof':userModal();break;
+ case'uprof':userModal(d.id);break;case'follow':followToggle(d.id);break;case'verify':verifyToggle(d.id);break;case'admnum':admNum(d.id);break;case'xo':closeModal();xoOpen();break;case'xosolo':xoSolo();break;case'myprof':userModal();break;
  case'newgrp':grpPick('👥 مجموعة جديدة',new Set(),'إنشاء المجموعة',createGroup,true);break;
  case'dmcall':if(A.dm){if(A.dm.group)callGroup();else callUser(A.dm.uid,A.dm.name)}break;case'dmmenu':dmMenu();break;case'dmblock':dmBlockToggle();break;case'dmdelchat':dmDelChat();break;case'dmremove':dmRemove();break;
  case'post':postModal();break;
@@ -1706,22 +1707,40 @@ async function userModal(uid){if(!A.me)return authModal('in');uid=uid||A.me.uid;
  try{let [u,fl,fg,posts,mem,roles]=await Promise.all([B.get(P.user(uid)),B.getCol(`users/${uid}/followers`).catch(()=>[]),B.getCol(`users/${uid}/following`).catch(()=>[]),B.getCol(OP.posts,{where:['uid',uid]}).catch(()=>[]),B.get(P.members('official')+'/'+uid).catch(()=>null),B.getCol(P.roles('official')).catch(()=>[])]);
   if(!u&&!me){closeModal();return toast('الحساب غير موجود')}
   u=u||A.prof||{name:myName(),username:(A.me&&A.me.username)||''};
-  const st=calcPts(posts),isF=fl.some(x=>x.id===A.me.uid),ids=(mem&&mem.roleIds)||[],my=roles.filter(r=>ids.includes(r.id)),ev=roles.find(r=>r.id==='everyone');
+  const st0=calcPts(posts),adm=u.adm||{},st={views:st0.views+(+adm.v||0),likes:st0.likes+(+adm.l||0),pts:Math.round(((st0.views+(+adm.v||0))*0.1+st0.likes+(+adm.l||0)+(+adm.p||0))*10)/10},isF=fl.some(x=>x.id===A.me.uid),ids=(mem&&mem.roleIds)||[],my=roles.filter(r=>ids.includes(r.id)),ev=roles.find(r=>r.id==='everyone');
   const off=A.servers.official,own=off&&off.ownerId===uid;
   const perms=new Set();[...(ev?[ev]:[]),...my].forEach(r=>Object.keys(r.perms||{}).forEach(k=>r.perms[k]&&perms.add(k)));if(own||(mem&&mem.canManage))perms.add('admin');
   const mult=Math.min(5,my.reduce((m,r)=>Math.max(m,r.xpMult||1),1));
   const lv=lvInfo?(()=>{try{return lvInfo(0)}catch(e){return null}})():null;
   openModal(`<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${av(u.name||u.username,u.avatar,'lg')}<h3 style="margin:0">${esc(u.name||u.username||'—')}${u.verified?' <span class="vbdg" style="width:20px;height:20px;font-size:12px">✔</span>':''}${own?' 👑':''}</h3><small>@${esc(u.username||'')}${u.verified?' · حساب موثّق':''}</small></div>
-  <div class="kv" style="margin:10px 0"><div><span>متابِعون</span><b>${fmtN(fl.length)}</b></div><div><span>يتابع</span><b>${fmtN(fg.length)}</b></div><div><span>🏅 النقاط</span><b>${fmtN(st.pts)}</b></div></div>
+  <div class="kv" style="margin:10px 0"><div><span>متابِعون</span><b>${fmtN(fl.length+(+adm.f||0))}</b></div><div><span>يتابع</span><b>${fmtN(fg.length)}</b></div><div><span>🏅 النقاط</span><b>${fmtN(st.pts)}</b></div></div>
   <div class="note2">👁 ${fmtN(st.views)} مشاهدة (×0.1) + ❤ ${fmtN(st.likes)} إعجاب (×1) على منشوراته</div>
   ${me?'':`<button class="opt2" data-ax="follow" data-id="${esc(uid)}">${isF?'✔ تتابعه — إلغاء المتابعة':'➕ متابعة'}</button><button class="opt2" data-ax="mdm" data-id="${esc(uid)}" data-n="${esc(u.name||u.username||'')}">💬 رسالة خاصة</button>`}
   <div class="note2" style="margin-top:10px">🎖 الرتب في السيرفر الرسمي</div>
   <div class="rchips" style="max-height:none">${my.length?my.map(r=>`<span class="rchip on" style="border-color:${esc(r.color||'#888')};color:${esc(r.color||'inherit')}" title="${esc(r.desc||'')}">${esc(r.name)}${r.xpMult>1?' · ×'+r.xpMult:''}</span>`).join(''):'<span class="note2">بدون رتب خاصة</span>'}</div>
   ${me?`<div class="note2" style="margin-top:10px">🔓 المتاح لك بحسب رتبك${mult>1?' · مضاعف XP ×'+mult:''}</div>${PERMS.map(([k,l])=>`<div class="lrow"><span>${perms.has(k)||perms.has('admin')?'✅':'🔒'}</span><span>${l}</span></div>`).join('')}<div class="note2">القنوات الخاصة تظهر لك حسب رتبك. الإدارة تعطيك رتباً أعلى لفتح مزايا أكثر.</div>
-  <details style="margin-top:8px"><summary class="note2" style="cursor:pointer">📊 جدول النقاط</summary><div class="note2" dir="ltr" style="text-align:center">1 view = 0.1 · 10 = 1 · 100 = 10 · 1,000 = 100 · 10,000 = 1,000 · 100,000 = 10,000 · 1,000,000 = 100,000 pts<br>1 like = 1 pt</div></details>`:''}`)
+  <details style="margin-top:8px"><summary class="note2" style="cursor:pointer">📊 جدول النقاط</summary><div class="note2" dir="ltr" style="text-align:center">1 view = 0.1 · 10 = 1 · 100 = 10 · 1,000 = 100 · 10,000 = 1,000 · 100,000 = 10,000 · 1,000,000 = 100,000 pts<br>1 like = 1 pt</div></details>`:''}
+  <div class="note2" style="margin-top:12px">📝 ${me?'منشوراتي':'المنشورات'}</div>
+  ${me?'<textarea id="wtx" rows="2" maxlength="500" placeholder="اكتب منشور في حسابك…" style="width:100%"></textarea><div style="display:flex;gap:8px;margin:6px 0"><button class="opt2" style="width:auto" id="wimg">🖼 صورة</button><button class="pbtn" style="flex:1" id="wpost">نشر</button></div><div id="wchip" class="note2"></div>':''}
+  <div id="wall"><div class="empty2">…</div></div>`)
+  wallInit(uid,me,posts)
  }catch(e){toast(errMsg(e))}}
+let WALLIMG='';
+function wallInit(uid,me,_){WALLIMG='';
+ const draw=async()=>{const w=document.getElementById('wall');if(!w)return;let l=[];try{l=await B.getCol(OP.posts,{where:['sec','u_'+uid]})}catch(e){w.innerHTML='<div class="empty2">'+esc(errMsg(e))+'</div>';return}
+  l.sort((a,b)=>(b.time||0)-(a.time||0));if(!me)countViews(l);
+  w.innerHTML=l.slice(0,40).map(p=>{const liked=(p.likes||[]).includes(A.me.uid);return`<div class="lrow" style="flex-direction:column;align-items:stretch;gap:6px"><div style="display:flex;justify-content:space-between"><small>${fmtTime(p.time)}</small><span>${(p.uid===A.me.uid||offMgr())?`<button class="sm2" data-wd="${p.id}">🗑</button>`:''}</span></div>${p.text?`<div class="tx2">${linkify(p.text)}</div>`:''}${p.image?`<img class="img2" src="${esc(p.image)}" alt="">`:''}<div style="display:flex;gap:12px;opacity:.9"><button class="sm2" data-wl="${p.id}">${liked?'❤':'🤍'} ${(p.likes||[]).length}</button><span>👁 ${fmtN(p.views||0)}</span></div></div>`}).join('')||'<div class="empty2">لا توجد منشورات بعد</div>';
+  w.querySelectorAll('[data-wl]').forEach(b=>b.onclick=async()=>{const p=l.find(x=>x.id===b.dataset.wl);if(!p)return;const lk=(p.likes||[]).includes(A.me.uid);try{await B.update(OP.posts+'/'+p.id,{likes:lk?B.remove(A.me.uid):B.union(A.me.uid)});draw()}catch(e){toast(errMsg(e))}});
+  w.querySelectorAll('[data-wd]').forEach(b=>b.onclick=async()=>{if(!await askC('حذف المنشور؟'))return;try{await B.del(OP.posts+'/'+b.dataset.wd);draw()}catch(e){toast(errMsg(e))}})};
+ draw();
+ if(me){const wi=document.getElementById('wimg');if(wi)wi.onclick=async()=>{try{const x=await pickImage(1000);if(x){WALLIMG=x;document.getElementById('wchip').textContent='🖼 تم إرفاق صورة'}}catch(e){}};
+  const wp=document.getElementById('wpost');if(wp)wp.onclick=async()=>{const t=(document.getElementById('wtx').value||'').trim();if(!t&&!WALLIMG)return toast('اكتب شيئاً أو أرفق صورة');
+   try{await B.add(OP.posts,{sec:'u_'+A.me.uid,uid:A.me.uid,name:myName(),kind:'wall',text:t.slice(0,500),url:'',image:WALLIMG,time:B.now(),featured:false,likes:[],views:0});document.getElementById('wtx').value='';WALLIMG='';document.getElementById('wchip').textContent='';draw();toast('✅ تم النشر')}catch(e){toast(errMsg(e))}}}}
 async function followToggle(uid){if(!A.me||uid===A.me.uid)return;const me=A.me.uid;
  try{const ex=await B.get(`users/${uid}/followers/${me}`);if(ex){await B.del(`users/${uid}/followers/${me}`);await B.del(`users/${me}/following/${uid}`).catch(()=>{})}else{await B.set(`users/${uid}/followers/${me}`,{time:B.now()});await B.set(`users/${me}/following/${uid}`,{time:B.now()})}userModal(uid)}catch(e){toast(errMsg(e))}}
+async function admNum(uid){try{const u=await B.get(P.user(uid))||{},a=u.adm||{};
+ openModal(`<h3>🎛 تحكم الأدمن بأرقام ${esc(u.name||u.username||'')}</h3><div class="note2">الأرقام تُضاف فوق الأرقام الحقيقية (تقدر تكتب سالب للتنقيص).</div><label class="l2">متابعون إضافيون<input id="an_f" type="number" value="${+a.f||0}"></label><label class="l2">مشاهدات إضافية<input id="an_v" type="number" value="${+a.v||0}"></label><label class="l2">إعجابات إضافية<input id="an_l" type="number" value="${+a.l||0}"></label><label class="l2">نقاط إضافية<input id="an_p" type="number" step="0.1" value="${+a.p||0}"></label><button class="pbtn" id="an_s">حفظ</button>`);
+ document.getElementById('an_s').onclick=async()=>{const g=i=>+document.getElementById(i).value||0;try{await B.update(P.user(uid),{adm:{f:g('an_f'),v:g('an_v'),l:g('an_l'),p:g('an_p')}});closeModal();toast('✅ تم الحفظ')}catch(e){toast(errMsg(e))}}}catch(e){toast(errMsg(e))}}
 async function verifyToggle(uid){try{const u=await B.get(P.user(uid));await B.update(P.user(uid),{verified:!(u&&u.verified)});if(A.ucache[uid])delete A.ucache[uid];toast(u&&u.verified?'تم إلغاء التوثيق':'✔ تم توثيق الحساب');dashOpen(A.dash.tab)}catch(e){toast(errMsg(e))}}
 function countViews(l){if(!A.me||!l)return;let seen;const k='seenp_'+A.me.uid;try{seen=new Set(JSON.parse(localStorage.getItem(k)||'[]'))}catch(e){seen=new Set()}let ch=0;
  l.filter(p=>p.uid!==A.me.uid&&!seen.has(p.id)).slice(0,20).forEach(p=>{seen.add(p.id);ch=1;B.update(OP.posts+'/'+p.id,{views:B.inc(1)}).catch(()=>{})});
@@ -1786,7 +1805,11 @@ function startUserWatchers(u){
   const r=l.filter(x=>x.status==='ringing'&&now-(x.ts||0)<45000).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
   if(r)showIncoming(r);else hideIncoming()})}
 setInterval(()=>{if(A.me&&B&&document.visibilityState!=='hidden')B.update(P.user(A.me.uid),{lastSeen:B.now()}).catch(()=>{})},60000);
-addEventListener('pagehide',()=>{if(CALL.room)leaveCall(true)});
+let _wl=null;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CALL.room&&!_wl&&navigator.wakeLock){navigator.wakeLock.request('screen').then(l=>{_wl=l;l.addEventListener('release',()=>{_wl=null})}).catch(()=>{})}});
+setInterval(()=>{try{if(CALL.room){if(!_wl&&navigator.wakeLock&&!document.hidden){navigator.wakeLock.request('screen').then(l=>{_wl=l;l.addEventListener('release',()=>{_wl=null})}).catch(()=>{})}
+ if('mediaSession' in navigator&&!CALL._ms){CALL._ms=1;navigator.mediaSession.metadata=new MediaMetadata({title:'مكالمة جارية',artist:(cfg.site&&cfg.site.title)||'Outlaw'});try{navigator.mediaSession.setActionHandler('hangup',()=>leaveCall())}catch(e){}}}
+ else{if(_wl){_wl.release().catch(()=>{});_wl=null}if(CALL._ms){CALL._ms=0;try{navigator.mediaSession.metadata=null}catch(e){}}}}catch(e){}},3000);
 
 /* ---------- direct messages ---------- */
 function dmSideHtml(){const l=A.inbox.slice().sort((a,b)=>(b.time||0)-(a.time||0));
@@ -2327,7 +2350,7 @@ function dashRender(){const D=A.dash,d=D.d;if(!D.on||!d||$('#modal').hidden)retu
  const ordRow=o=>`<div class="lrow col"><div><b>${esc(o.product)}</b> — ${esc(o.price)} € <small>${fmtTime(o.time)}</small></div><small>المشتري: ${esc(o.name)} @${esc(o.username||'')} · ديسكورد: ${esc(o.discord||'—')}</small><small dir="ltr">${esc(o.txn)}</small></div>`;
  if(D.view){const u=d.users.find(x=>x.id===D.view)||{id:D.view},m=memOf(u.id);
   h+=`<button class="btn2" data-ax="dtab" data-t="${D.tab}">← رجوع</button><div style="text-align:center;margin:10px 0">${av(u.name,u.avatar,'lg')}<h3 style="text-align:center">${esc(u.name||u.username||'—')}</h3><small>@${esc(u.username||'—')}</small></div>
-  <div class="kv"><div><span>معرّف الحساب</span><b dir="ltr">${esc(u.id)}</b></div><div><span>تاريخ التسجيل</span><b>${u.createdAt?fmtTime(u.createdAt):'—'}</b></div><div><span>آخر ظهور</span><b>${now-(u.lastSeen||0)<150000?'🟢 متصل الآن':(u.lastSeen?fmtTime(u.lastSeen):'—')}</b></div><div><span>الانضمام للسيرفر الرسمي</span><b>${m&&m.joinedAt?fmtTime(m.joinedAt):'—'}</b></div><div><span>الرتب</span><b>${m?((m.roleIds||[]).map(rn).join('، ')||'بدون رتبة'):'ليس عضواً'}</b></div><div><span>صلاحية إدارة</span><b>${m&&m.canManage?'نعم':'لا'}</b></div><div><span>المستوى</span><b>Level ${lvInfo(((d.levels||{})[u.id]||{}).xp||0).L} · ${fmtN(((d.levels||{})[u.id]||{}).xp||0)} XP</b></div></div><button class="opt2" data-ax="xpgive" data-id="${esc(u.id)}">⭐ منح XP / رفع المستوى</button><button class="opt2" data-ax="verify" data-id="${esc(u.id)}">${u.verified?'✔ إلغاء توثيق الحساب':'✔ توثيق الحساب'}</button><button class="opt2 red" data-ax="ban" data-id="${esc(u.id)}">${(d.bans||{})[u.id]?'✅ فك الحظر':'🚫 حظر الحساب'}</button>
+  <div class="kv"><div><span>معرّف الحساب</span><b dir="ltr">${esc(u.id)}</b></div><div><span>تاريخ التسجيل</span><b>${u.createdAt?fmtTime(u.createdAt):'—'}</b></div><div><span>آخر ظهور</span><b>${now-(u.lastSeen||0)<150000?'🟢 متصل الآن':(u.lastSeen?fmtTime(u.lastSeen):'—')}</b></div><div><span>الانضمام للسيرفر الرسمي</span><b>${m&&m.joinedAt?fmtTime(m.joinedAt):'—'}</b></div><div><span>الرتب</span><b>${m?((m.roleIds||[]).map(rn).join('، ')||'بدون رتبة'):'ليس عضواً'}</b></div><div><span>صلاحية إدارة</span><b>${m&&m.canManage?'نعم':'لا'}</b></div><div><span>المستوى</span><b>Level ${lvInfo(((d.levels||{})[u.id]||{}).xp||0).L} · ${fmtN(((d.levels||{})[u.id]||{}).xp||0)} XP</b></div></div><button class="opt2" data-ax="xpgive" data-id="${esc(u.id)}">⭐ منح XP / رفع المستوى</button><button class="opt2" data-ax="admnum" data-id="${esc(u.id)}">🎛 التحكم بالمتابعين والمشاهدات والإعجابات والنقاط</button><button class="opt2" data-ax="verify" data-id="${esc(u.id)}">${u.verified?'✔ إلغاء توثيق الحساب':'✔ توثيق الحساب'}</button><button class="opt2 red" data-ax="ban" data-id="${esc(u.id)}">${(d.bans||{})[u.id]?'✅ فك الحظر':'🚫 حظر الحساب'}</button>
   <button class="opt2" data-ax="mdm" data-id="${esc(u.id)}" data-n="${esc(u.name||u.username||'')}">💬 رسالة خاصة</button><button class="opt2" data-ax="dnotif" data-id="${esc(u.id)}" data-n="${esc(u.name||'')}">🔔 إشعار خاص</button><div class="note2" style="margin-top:10px">طلباته</div>${d.reqs.filter(r=>r.uid===u.id).map(reqRow).join('')||'<div class="empty2">لا توجد</div>'}<div class="note2">مشترياته</div>${d.orders.filter(o=>o.uid===u.id).map(ordRow).join('')||'<div class="empty2">لا توجد</div>'}<div class="note2">الرسائل الخاصة بين الأعضاء لا تظهر هنا (خصوصية).</div>`}
  else if(D.tab==='mem'){const online=d.users.filter(u=>now-(u.lastSeen||0)<150000).length;
   h+=`<div class="stats2"><div><b>${d.users.length}</b><small>حسابات</small></div><div><b>${d.mem.length}</b><small>أعضاء السيرفر</small></div><div><b>${online}</b><small>متصل الآن</small></div><div><b>${newReq}</b><small>طلبات جديدة</small></div></div>`+
@@ -2349,6 +2372,7 @@ const dmUnread=()=>A.inbox.reduce((s,x)=>s+(x.unread||0),0);
 function diffDef(c,d){if(d===undefined)d=DEF;
  if(c===null||typeof c!=='object'||Array.isArray(c)||d===null||typeof d!=='object'||Array.isArray(d))return JSON.stringify(c)===JSON.stringify(d)?undefined:c;
  const o={};let any=false;for(const k in c){const r=diffDef(c[k],d[k]);if(r!==undefined){o[k]=r;any=true}}return any?o:undefined}
+const lockOk=()=>{try{return !!(isAdmin||(typeof A!=='undefined'&&A.me&&isOwnerAcct()))}catch(e){return false}};
 const isOwnerAcct=()=>!!(A.me&&A.me.username===ownerUser());
 let pushT,lastRemoteV=0;
 function pushCfg(force){clearTimeout(pushT);
@@ -2385,6 +2409,7 @@ body{top:0!important}
 .trl{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:48vh;overflow:auto;margin-top:8px}
 .trl button{padding:10px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:inherit;font:inherit;cursor:pointer;text-align:center}
 .trl button.on{outline:2px solid var(--accent,#8b5cf6)}
+.goog-te-spinner-pos,.goog-te-spinner,.goog-te-gadget-icon,.goog-te-banner-frame,.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,.VIpgJd-ZVi9od-aZ2wEe-OiiCO,.VIpgJd-ZVi9od-ORHb-OEVmcd,#goog-gt-tt,.goog-te-balloon-frame{display:none!important;visibility:hidden!important}
 .vbdg{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#38bdf8;color:#fff;font-size:10px;font-weight:800;margin-inline-start:4px;vertical-align:middle}
 </style>
 <div id="google_translate_element"></div>
