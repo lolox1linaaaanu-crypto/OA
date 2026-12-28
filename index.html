@@ -745,7 +745,8 @@ const openSet=new Set();
 function merge(d,s){ if(Array.isArray(d)||Array.isArray(s)) return s===undefined?d:s;
  if(d&&typeof d==='object'&&s&&typeof s==='object'){const o={...d};for(const k in s)o[k]=k in d?merge(d[k],s[k]):s[k];return o}
  return s===undefined?d:s}
-function migrate(){if(cfg.migr1)return;const S=cfg.sections||[],has=id=>S.some(x=>x.id===id);
+function migrate(){if(!cfg.migr2){(cfg.sections||[]).forEach(x=>{if(x.id==='sc7'&&!x.type)x.type='chat'});cfg.migr2=true}
+ if(cfg.migr1)return;const S=cfg.sections||[],has=id=>S.some(x=>x.id===id);
  const T={sc9:'posts',sc6:'calls',sc10:'music',sc11:'notify',sc12:'posts',sc13:'posts'};
  if(!has('sc11'))S.push(sec('sc11','الإشعارات','إشعارات من الإدارة تصلك مباشرة.','bell','#fbbf24','أهلاً! أي إشعار من الإدارة يظهر هنا.'));
  if(!has('sc12'))S.push(sec('sc12','الصور','شارك صورك مع الأعضاء!','star','#f472b6'));
@@ -1214,16 +1215,18 @@ function msgHtml(m,prev){
  return`<div class="m2${grp?'':' first'}">${grp?'<div class="sp"></div>':`<div>${av(m.name,(mem&&mem.avatar)||(A.sid==='dm'?uinfo(m.uid).avatar:''))}</div>`}<div class="mc">${m.replyTo?`<div class="rq">↩ ${esc(m.replyTo.name)}: ${esc(m.replyTo.text)}</div>`:''}${grp?'':`<div class="mh2"><b style="color:${esc(col||'#d9c8ff')}">${esc(m.name)}</b><time>${fmtTime(m.time)}</time></div>`}${body}${m.image?`<img class="img2" src="${esc(m.image)}" alt="">`:''}${m.audio?`<audio controls preload="metadata" src="${esc(m.audio)}" style="max-width:100%;height:40px;margin-top:4px"></audio>`:''}${rx?`<div class="rxs">${rx}</div>`:''}${A.pick===m.id?`<div class="rpick">${EMO.map((e,i)=>`<button data-ax="react" data-id="${m.id}" data-k="r${i}">${e}</button>`).join('')}</div>`:''}</div>${acts}</div>`}
 function rMsgs(){const el=$('#a-msgs');if(!el)return;
  const near=el.scrollHeight-el.scrollTop-el.clientHeight<140||A.stick;let h='';
- if(isStat()){const c=curChan();h=c?(secHtml(c.i)+offMsgHtml(cfg.sections[c.i],c.i)+storeHtml(c.i)+memPostsHtml(c.i))||'<div class="empty2">لا توجد رسائل بعد</div>':'<div class="empty2">لا توجد أقسام ظاهرة</div>'}
+ if(isStat()){const c=curChan();h=c&&secType(cfg.sections[c.i])==='chat'?offMsgHtml(cfg.sections[c.i],c.i)+chatHtml(c.i):c?(secHtml(c.i)+offMsgHtml(cfg.sections[c.i],c.i)+storeHtml(c.i)+memPostsHtml(c.i))||'<div class="empty2">لا توجد رسائل بعد</div>':'<div class="empty2">لا توجد أقسام ظاهرة</div>'}
  else if(!A.me)h='<div class="empty2">سجّل الدخول لعرض الرسائل</div>';
  else if(!A.cid)h=A.sid==='dm'?'<div class="empty2">اختر محادثة من القائمة أو ابدأ محادثة جديدة 💬</div>':'<div class="empty2">لا توجد قناة محددة</div>';
  else h=A.msgs.map((m,i)=>msgHtml(m,A.msgs[i-1])).join('')||'<div class="empty2">لا توجد رسائل بعد — كن أول من يكتب 👋</div>';
- const typed=!!(isStat()&&curSecCfg()&&secType(curSecCfg()));const st0=el.scrollTop;el.innerHTML=h;applyEdit(el);
+ const typed=!!(isStat()&&curSecCfg()&&secType(curSecCfg())&&secType(curSecCfg())!=='chat');const st0=el.scrollTop;el.innerHTML=h;applyEdit(el);
  if(typed){if(A.stick){el.scrollTop=0;A.stick=false}else el.scrollTop=st0}
  else if(near){el.scrollTop=el.scrollHeight;A.stick=false}
  const me=$('#medit');if(me){me.focus();me.setSelectionRange(me.value.length,me.value.length)}}
 function rComp(){const el=$('#a-comp');if(!el)return;const keep=($('#cin')&&$('#cin').value)||'';const c=curChan();
- if(isStat()){
+ if(chatSec()){const sc=chatSec();
+  el.innerHTML=!A.me?'<div class="ro2">سجّل الدخول لتشارك في الدردشة<br><button class="pbtn" data-ax="auth">تسجيل الدخول</button></div>':!offReady()?'<div class="ro2">انضم للسيرفر الرسمي للمشاركة</div>':!canPost(sc.id)?'<div class="ro2">🔒 الدردشة مغلقة حالياً من الإدارة</div>':`${A.att?'<div class="chip2"><span>🖼 صورة مرفقة</span><button data-ax="rmatt">✕</button></div>':''}<div class="cbar"><textarea id="cin" rows="1" maxlength="1000" placeholder="اكتب رسالة…"></textarea><button data-ax="attach">🖼</button><button class="snd" data-ax="send">➤</button></div>`}
+ else if(isStat()){
   el.innerHTML=isAdmin?`${A.att?'<div class="chip2"><span>🖼 صورة مرفقة</span><button data-ax="rmatt">✕</button></div>':''}<div class="cbar"><input id="cAuthor" value="${esc(cfg.site.adminName)}" placeholder="الاسم"><textarea id="cin" rows="1" placeholder="اكتب رسالة أو إعلان في هذا القسم…"></textarea><button data-ax="attach">🖼</button><button class="snd" data-ax="send">➤</button></div>`:(curSecCfg()&&secType(curSecCfg())?'':'<div class="ro2">🔒 هذا القسم للقراءة فقط — النشر من الإدارة</div>')}
  else if(!A.me)el.innerHTML='<div class="ro2">سجّل الدخول لتتمكن من المشاركة<br><button class="pbtn" data-ax="auth">تسجيل الدخول</button></div>';
  else if(!c)el.innerHTML='';
@@ -1235,6 +1238,9 @@ function rComp(){const el=$('#a-comp');if(!el)return;const keep=($('#cin')&&$('#
 async function sendMsg(){
  const t=($('#cin')&&$('#cin').value.trim())||'';if(!t&&!A.att)return;
  if(A.sid==='dm'&&A.dm&&dmBlocked(A.dm.uid))return toast('🚫 المحادثة محظورة — ما تقدر ترسل');
+if(chatSec()){const sc=chatSec();if(!A.me||!canPost(sc.id))return toast('الدردشة مغلقة');
+  const d0={sec:sc.id,uid:A.me.uid,name:myName(),kind:'chat',text:t.slice(0,1000),url:'',image:A.att||'',time:B.now(),featured:false,likes:[]};$('#cin').value='';A.att=null;A.stick=true;rComp();
+  try{await B.add(OP.posts,d0);xpAdd('msg')}catch(e){toast(errMsg(e))}return}
  if(isStat()){const c=curChan();if(!c)return;const author=($('#cAuthor').value.trim())||cfg.site.adminName;cfg.site.adminName=author;
   cfg.sections[c.i].messages.push({id:uid(),author,avatar:'',text:t,image:A.att||'',time:nowStr(),visible:true});A.att=null;A.stick=true;save();$('#cin').value='';rMsgs();rComp();return}
  const c=curChan();if(!c||!A.me)return;
@@ -1662,7 +1668,7 @@ function ugcCtl(it){if(!it||!it.id)return'';if(['calls','music','notify'].includ
  return`<button class="btn2 wide" data-ax="ugctoggle" data-ugcb="1" data-id="${esc(it.id)}">${ugcTxt(A.ugc[it.id]===true)}</button>`}
 const ugcTxt=o=>o?'✅ الأعضاء يقدرون ينشرون — اضغط للمنع':'⛔ النشر للإدارة فقط — اضغط للسماح للأعضاء';
 function ugcLbl(b){b.textContent=ugcTxt(A.ugc[b.dataset.id]===true)}
-const SECTYPES=[['','عادي (رسائل الإدارة فقط)'],['posts','منشورات (فيديو / صور / نصوص من الأعضاء)'],['calls','مكالمات صوتية'],['music','موسيقى'],['notify','إشعارات']];
+const SECTYPES=[['','عادي (رسائل الإدارة فقط)'],['posts','منشورات (فيديو / صور / نصوص من الأعضاء)'],['chat','دردشة مباشرة (الأعضاء يكتبون رسائل)'],['calls','مكالمات صوتية'],['music','موسيقى'],['notify','إشعارات']];
 const pairId=(a,b)=>[a,b].sort().join('~');
 const SEC={key:'',id:'',t:'',un:[],posts:[],tmr:null,seen:0};
 Object.assign(A,{ucache:{},inbox:[],inboxMap:{},inboxInit:false,dm:null,ugc:{},notifs:[],nInit:false,nMax:0,offMe:null,pp:{kind:'video',image:''},dash:{tab:'mem',view:null,on:false,d:null}});
@@ -1686,9 +1692,9 @@ function stopSec(){SEC.un.forEach(f=>f&&f());SEC.un=[];SEC.key='';SEC.id='';SEC.
 function secEnter(){const sc=curSecCfg(),t=secType(sc),key=sc?sc.id+'|'+(offReady()?1:0):'';
  if(key&&SEC.key===key)return;
  stopSec();if(!sc)return;
- if(['posts','calls','notify',''].includes(t)&&!offReady())return;
+ if(['posts','calls','notify','chat',''].includes(t)&&!offReady())return;
  SEC.key=key;SEC.id=sc.id;SEC.t=t;
- if(t==='posts'||t===''){SEC.un.push(B.watch(OP.posts,{where:['sec',sc.id]},l=>{SEC.posts=l;rMsgs()}));SEC.un.push(B.watch(OP.ugc,{},d=>{A.ugc=d||{};rMsgs();rComp()}))}
+ if(t==='posts'||t===''||t==='chat'){SEC.un.push(B.watch(OP.posts,{where:['sec',sc.id]},l=>{SEC.posts=l;rMsgs()}));SEC.un.push(B.watch(OP.ugc,{},d=>{A.ugc=d||{};if(t==='chat'&&offMgr()&&A.ugc[sc.id]===undefined)B.merge(OP.ugc,{[sc.id]:true}).catch(()=>{});rMsgs();rComp()}))}
  else if(t==='calls'){startCallWatch();SEC.tmr=setInterval(()=>{if(SEC.t==='calls')rMsgs()},20000)}
  else if(t==='music'){musicEnter()}
  else if(t==='notify'){SEC.seen=nSeen();markNotifsSeen()}}
@@ -1795,6 +1801,11 @@ function mediaHtml(p){
   if(/\.(mp4|webm|ogv|mov|m4v)(\?|#|$)/i.test(p.url))return`<video class="vid" controls preload="metadata" playsinline src="${esc(p.url)}"></video>`;
   return`<a class="lcard" href="${esc(p.url)}" target="_blank" rel="noopener">▶ ${esc(p.url.replace(/^https?:\/\//,'').slice(0,60))}</a>`}
  if(p.image&&safeImg(p.image))return`<img class="img2 pimg" src="${esc(p.image)}" alt="">`;return''}
+const chatSec=()=>{const c=isStat()?curSecCfg():null;return c&&secType(c)==='chat'?c:null};
+function chatHtml(i){const sc=cfg.sections[i];if(!A.me)return'<div class="empty2">سجّل الدخول لمشاهدة الدردشة والمشاركة 💬</div>';if(!offReady())return'<div class="empty2">انضم للسيرفر الرسمي لتشاهد الدردشة</div>';
+ const mgr=offMgr(),l=(SEC.posts||[]).slice().sort((a,b)=>(a.time||0)-(b.time||0)).slice(-150);
+ return l.map((p,j)=>{const pr=l[j-1],grp=pr&&pr.uid===p.uid&&((p.time||0)-(pr.time||0))<180000,mine=p.uid===A.me.uid;
+  return`<div class="m2${grp?'':' first'}">${grp?'<div class="sp"></div>':`<div>${av(p.name,peerAv(p.uid),'')}</div>`}<div class="mc">${grp?'':`<div class="mh2"><b style="color:#d9c8ff">${esc(p.name)}</b><time>${fmtTime(p.time)}</time></div>`}${p.text?`<div class="tx2">${linkify(p.text)}</div>`:''}${p.image?`<img class="img2" src="${esc(p.image)}" alt="">`:''}</div>${(mine||mgr)?`<div class="mact"><button data-ax="postdel" data-id="${p.id}" title="حذف">🗑</button></div>`:''}</div>`}).join('')||'<div class="empty2">ابدأ الدردشة — اكتب أول رسالة 👋</div>'}
 const canPost=sid=>offReady()&&(offMgr()||A.ugc[sid]===true);
 function postCard(p,mgr){const mine=A.me&&p.uid===A.me.uid,liked=A.me&&(p.likes||[]).includes(A.me.uid);
  return`<div class="pst${p.featured?' feat':''}"><div class="ph">${av(p.name,peerAv(p.uid),'sm')}<div><b>${esc(p.name)}</b><small>${fmtTime(p.time)}</small></div>${p.featured?'<span class="fbadge">⭐ مميز</span>':''}</div>${p.text?`<div class="tx2">${linkify(p.text)}</div>`:''}${mediaHtml(p)}<div class="pa"><button class="${liked?'on':''}" data-ax="postlike" data-id="${p.id}">❤ ${(p.likes||[]).length||''}</button>${mgr?`<button data-ax="postfeat" data-id="${p.id}">${p.featured?'☆ إلغاء التمييز':'⭐ تمييز'}</button>`:''}${(mine||mgr)?`<button data-ax="postdel" data-id="${p.id}">🗑</button>`:''}</div></div>`}
