@@ -2478,7 +2478,7 @@ html.rmd .mbox,html.rmd .card,html.rmd .pcard2{border-color:rgba(212,160,23,.35)
 <div id="ramadan"></div><div id="rmdBan"></div><div id="rmdSplash"></div>
 <script>
 (function(){
-var EV={start:'2027-02-08',end:'2027-03-08',eid:'2027-03-09'};
+var EV={start:'2027-02-06',end:'2027-03-01',eid:'2027-03-02'};
 var DAY=86400000,d0=function(s){return new Date(s+'T00:00:00').getTime()};
 function lantern(w,col){return '<svg width="'+w+'" viewBox="0 0 60 130"><defs><radialGradient id="lg'+col+'" cx="50%" cy="55%" r="60%"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffb02e"/><stop offset="1" stop-color="#b3560b"/></radialGradient></defs><line x1="30" y1="0" x2="30" y2="24" stroke="#d4a017" stroke-width="2"/><path d="M21 24h18l5 9H16z" fill="#d4a017"/><path d="M16 33h28c8 16 8 40 0 56H16c-8-16-8-40 0-56z" fill="url(#lg'+col+')" stroke="#f5d27a" stroke-width="1.5"/><path d="M30 36v50M23 36c-5 16-5 34 0 50M37 36c5 16 5 34 0 50" stroke="#7a3a00" stroke-width="1" opacity=".55" fill="none"/><path d="M18 89h24l-5 11H23z" fill="#d4a017"/><circle cx="30" cy="109" r="3.5" fill="#f5d27a"/><path d="M30 112v14" stroke="#d4a017" stroke-width="2"/></svg>'}
 var MOON='<svg viewBox="0 0 100 100"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#d4a017"/></linearGradient></defs><path d="M62 8a42 42 0 1 0 28 72A34 34 0 0 1 62 8z" fill="url(#mg)"/><path d="M80 20l2.6 6 6.4.6-4.8 4.3 1.5 6.3L80 33.8l-5.7 3.4 1.5-6.3-4.8-4.3 6.4-.6z" fill="#fff3c4"/></svg>';
@@ -2491,7 +2491,7 @@ function build(){var el=document.getElementById('ramadan');if(el.dataset.b)retur
  el.innerHTML=h}
 function info(){var n=Date.now(),s=d0(EV.start),e=d0(EV.eid),real=n>=s&&n<d0(EV.end)+DAY,day=Math.floor((n-s)/DAY)+1,left=Math.ceil((e-n)/DAY);
  if(test()==='1'&&!real){return '🌙 رمضان كريم · نسخة تجريبية 🧪'}
- return '🌙 رمضان كريم · اليوم '+Math.min(Math.max(day,1),30)+' من الشهر الفضيل · باقي '+Math.max(left,0)+' يوم على العيد'}
+ return '🌙 رمضان كريم · اليوم '+Math.max(day,1)+' من الفعالية · باقي '+Math.max(left,0)+' يوم على نهايتها'}
 function splash(){var s=document.getElementById('rmdSplash');s.innerHTML='<div class="lns"><div class="ln" style="left:8%;animation-delay:-1s;position:absolute;top:0;transform-origin:50% 0;animation:rsw 4.5s ease-in-out infinite">'+lantern(54,'a')+'</div><div class="ln" style="left:84%;animation-delay:-2s;position:absolute;top:0;transform-origin:50% 0;animation:rsw 4.5s ease-in-out infinite">'+lantern(54,'b')+'</div></div><div class="cr">'+MOON+'</div><h1>رمضان كريم</h1><p>كل عام وأنتم بخير 🌙</p><p>أجواء رمضانية خاصة من إدارة Outlaw</p><small>اضغط للمتابعة</small>';
  s.classList.add('on');var close=function(){s.classList.remove('on')};s.onclick=close;setTimeout(close,6000)}
 window.evApply=function(){var on=window.evActive();document.documentElement.classList.toggle('rmd',on);if(on){build();document.getElementById('rmdBan').textContent=info()}
@@ -2501,6 +2501,8 @@ window.evCmd=function(close){if(!(typeof lockOk==='function'&&lockOk()))return t
  if(close){try{localStorage.setItem('ev_test','0');localStorage.setItem('ev_t',Date.now())}catch(e){}evApply();toast('🌙 تم إنهاء الإيفنت الرمضاني (تجريبي)')}
  else{try{localStorage.setItem('ev_test','1');localStorage.setItem('ev_t',Date.now())}catch(e){}evApply();splash();toast('🌙 بدأ الإيفنت الرمضاني (تجريبي)')}};
 evApply();
+(function(){var was=window.evActive();
+ setInterval(function(){var now=window.evActive();if(now!==was){was=now;evApply();if(now)splash()}else if(now){var b=document.getElementById('rmdBan');if(b)b.textContent=info()}},60000)})();
 try{if(evActive()&&test()!=='1'&&!sessionStorage.getItem('ev_sp')){sessionStorage.setItem('ev_sp','1');splash()}}catch(e){}
 })();
 </script>
