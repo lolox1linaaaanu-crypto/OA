@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>مغامرة Hello Kitty - إنقاذ الحيوانات للجوال</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #ffdeec;
+            position: fixed;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .hud-top {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .hud-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            gap: 4px;
+        }
+
+        .hud-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            padding: 5px 10px;
+            border-radius: 16px;
+            border: 2px solid #ff69b4;
+            box-shadow: 0 3px 8px rgba(255, 105, 180, 0.25);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: bold;
+            color: #d81b60;
+            font-size: 11px;
+            pointer-events: auto;
+            white-space: nowrap;
+        }
+
+        .hud-card i {
+            font-size: 13px;
+            color: #ff1493;
+        }
+
+        .btn-menu-toggle {
+            cursor: pointer;
+            background: linear-gradient(135deg, #ff69b4, #ff1493);
+            color: white !important;
+            padding: 5px 12px;
+            font-size: 14px;
+        }
+
+        #minimap-wrapper {
+            position: absolute;
+            bottom: 90px;
+            right: 12px;
+            width: 85px;
+            height: 85px;
+            z-index: 10;
+        }
+
+        .cat-ear {
+            position: absolute;
+            top: -10px;
+            width: 0;
+            height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-bottom: 16px solid #ff1493;
+            z-index: 12;
+        }
+        .ear-left { left: 6px; transform: rotate(-20deg); }
+        .ear-right { right: 6px; transform: rotate(20deg); }
+
+        .cat-ear-inner {
+            position: absolute;
+            top: 3px;
+            left: -6px;
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-bottom: 10px solid #ffdeec;
+        }
+
+        #minimap-container {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 3px solid #ff1493;
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+            overflow: hidden;
+            position: relative;
+        }
+
+        #minimap-radar {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: center center;
+        }
+
+        .map-dot {
+            position: absolute;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .player-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 9px;
+            height: 9px;
+            background-color: #ff0055;
+            border: 1.5px solid #fff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+        }
+
+        .animal-dot {
+            background-color: #00e676;
+            border: 1px solid #fff;
+            z-index: 2;
+        }
+
+        .obstacle-dot {
+            background-color: #d50000;
+            border: 1px solid #fff;
+            z-index: 2;
+        }
+
+        .mobile-controls {
+            position: absolute;
+            bottom: 12px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 12px;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .dpad, .pedals {
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .touch-btn-large {
+            width: 54px;
+            height: 54px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 2.5px solid #ff69b4;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            color: #ff1493;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.18);
+        }
+
+        .touch-btn-large:active {
+            background: #ff69b4;
+            color: white;
+            transform: scale(0.92);
+        }
+
+        .pedal-btn {
+            width: 58px;
+            height: 58px;
+            border-radius: 16px;
+        }
+
+        .modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(6px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: white;
+            width: 88%;
+            max-width: 360px;
+            border-radius: 25px;
+            padding: 20px;
+            border: 4px solid #ff69b4;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .main-menu-title {
+            color: #d81b60;
+            font-size: 22px;
+            margin-bottom: 12px;
+        }
+
+        .btn-main {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 20px;
+            border: none;
+            background: linear-gradient(135deg, #ff69b4, #ff1493);
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(255, 20, 147, 0.35);
+            cursor: pointer;
+        }
+
+        .btn-main:active {
+            transform: scale(0.97);
+        }
+
+        .store-item {
+            background: #fff0f5;
+            border: 2px dashed #ff69b4;
+            border-radius: 15px;
+            padding: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .store-item-info { text-align: right; }
+        .store-item-title { font-weight: bold; color: #ff1493; font-size: 13px; }
+        .store-item-price { color: #777; font-size: 11px; }
+
+        .btn-buy {
+            background: #00c853;
+            color: white;
+            border: none;
+            padding: 7px 12px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .instructions-box {
+            background: #eef9ff;
+            border: 2px solid #81d4fa;
+            border-radius: 12px;
+            padding: 10px;
+            margin-top: 10px;
+            text-align: right;
+            font-size: 11px;
+            color: #0277bd;
+            line-height: 1.5;
+        }
+
+        .btn-close {
+            background: #ff5252;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 15px;
+            font-weight: bold;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+
+        #banner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 88%;
+            max-width: 330px;
+            background: rgba(255, 255, 255, 0.98);
+            padding: 18px;
+            border-radius: 25px;
+            border: 4px solid #ff1493;
+            text-align: center;
+            z-index: 200;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+            pointer-events: none;
+        }
+
+        #banner.show {
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+        #banner h2 { color: #d81b60; font-size: 18px; margin-bottom: 6px; }
+        #banner p { color: #555; font-size: 13px; margin-bottom: 10px; }
+
+        .code-display-box {
+            background: #f0f0f0;
+            padding: 8px;
+            border-radius: 10px;
+            border: 1px dashed #00c853;
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .code-text {
+            font-family: monospace;
+            font-weight: bold;
+            color: #2e7d32;
+            font-size: 14px;
+        }
+
+        .btn-copy {
+            background: #00c853;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .btn-copy:active { transform: scale(0.95); }
+
+        @keyframes hurtFlash {
+            0% { background-color: rgba(255,0,0,0.4); }
+            100% { background-color: transparent; }
+        }
+        .hurt-overlay {
+            position: absolute;
+            top:0; left:0; width:100%; height:100%;
+            pointer-events: none;
+            z-index: 99;
+            animation: hurtFlash 0.4s ease-out;
+        }
+
+        #rec-indicator {
+            position: absolute;
+            top: 55px;
+            left: 15px;
+            background: rgba(255, 0, 0, 0.85);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: bold;
+            display: none;
+            align-items: center;
+            gap: 5px;
+            z-index: 25;
+            animation: pulseRec 1s infinite alternate;
+        }
+        @keyframes pulseRec {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+    <div id="hurt-effect"></div>
+    <div id="rec-indicator"><i class="fa-solid fa-circle" style="color:white; font-size: 8px;"></i> جاري تسجيل الفيديو...</div>
+
+    <div class="modal active" id="main-menu-modal">
+        <div class="modal-content">
+            <h2 class="main-menu-title">🎀 Hello Kitty 3D 🎀</h2>
+            <p style="color: #666; font-size: 12px; margin-bottom: 15px;">أنقذ الحيوانات وطور سيارتك لشراء الأكواد أي حيوان تنقذه تأخذ عليه 1 نقطة فقط لا غير</p>
+
+            <button class="btn-main" id="start-game-btn">🚀 إبدأ اللعبة</button>
+            <button class="btn-main" style="background: linear-gradient(135deg, #00acc1, #00838f);" onclick="openUpgradeMenu()">🛠️ تطوير السيارة</button>
+            <button class="btn-main" style="background: linear-gradient(135deg, #ff80ab, #ff4081);" onclick="openStore()">🛍️ شراء أكواد</button>
+        </div>
+    </div>
+
+    <div class="modal" id="upgrade-modal">
+        <div class="modal-content">
+            <h2 class="main-menu-title" style="color: #00838f;">🛠️ تطوير سيارة Hello Kitty 🛠️</h2>
+            <p style="font-size: 11px; color: #555; margin-bottom: 10px;">نقاطك الحالية: <span id="upgrade-points-display" style="color: #d81b60; font-weight: bold;">0</span></p>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">تطوير السرعة (لفل <span id="speed-lvl">1</span>/3)</div>
+                    <div class="store-item-price" id="speed-price">السعر: 200 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="upgradeSpeed()">تطوير</button>
+            </div>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">تطوير الدرع (لفل <span id="armor-lvl">1</span>/3)</div>
+                    <div class="store-item-price" id="armor-price">السعر: 200 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="upgradeArmor()">تطوير</button>
+            </div>
+
+            <div class="store-item" style="border-color: #ffd700; background: #fffde7;">
+                <div class="store-item-info">
+                    <div class="store-item-title">⚡ دبل النقاط (2X)</div>
+                    <div class="store-item-price" id="double-status">السعر: 5000 نقطة (يمنحك 1 نقطة لكل حيوان)</div>
+                </div>
+                <button class="btn-buy" id="double-buy-btn" onclick="buyDoublePoints()" style="background: #ffd700; color: #000;">شراء</button>
+            </div>
+
+            <button class="btn-close" onclick="closeUpgradeMenu()">إغلاق</button>
+        </div>
+    </div>
+
+    <div class="modal" id="game-menu-modal">
+        <div class="modal-content">
+            <h2 class="main-menu-title">⚙️ القائمة</h2>
+
+            <button class="btn-main" onclick="recordVideo()">🎥 تصوير فيديو للعبة</button>
+            <button class="btn-main" onclick="takePhoto()">📸 تصوير صورة من اللعبة</button>
+            <button class="btn-main" onclick="goToMainMenu()" style="background: linear-gradient(135deg, #ab47bc, #8e24aa);">🏠 القائمة الرئيسية</button>
+            <button class="btn-main" onclick="changeCameraAngle()" style="background: linear-gradient(135deg, #26a69a, #00897b);">📹 تغيير زاوية الكاميرا</button>
+
+            <button class="btn-close" id="close-game-menu-btn">إغلاق</button>
+        </div>
+    </div>
+
+    <div class="modal" id="store-modal">
+        <div class="modal-content">
+            <h2 class="main-menu-title" style="color: #ff1493;">🎀 شراء أكواد 🎀</h2>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">كود 30</div>
+                    <div class="store-item-price">السعر: 9000 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="buyCode(30, 9000)">شراء</button>
+            </div>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">كود 50</div>
+                    <div class="store-item-price">السعر: 20000 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="buyCode(50, 20000)">شراء</button>
+            </div>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">كود 100</div>
+                    <div class="store-item-price">السعر: 40000 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="buyCode(100, 40000)">شراء</button>
+            </div>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">كود 200</div>
+                    <div class="store-item-price">السعر: 60000 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="buyCode(200, 60000)">شراء</button>
+            </div>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">كود 300</div>
+                    <div class="store-item-price">السعر: 500,000 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="buyCode(300, 500000)">شراء</button>
+            </div>
+
+            <div class="instructions-box">
+                <strong>طريقة الحصول على الكود بعد الشراء:</strong><br>
+                اذهب إلى الادمن في سيرفر Outlaw ثم ارسل احد المشرفين<br>
+                ثم ارسل الكود مع سكرين شوت من اللعبة.
+            </div>
+
+            <button class="btn-close" id="close-store-btn">إغلاق</button>
+        </div>
+    </div>
+
+    <div class="hud-top">
+        <div class="hud-row">
+            <div class="hud-card"><i class="fa-solid fa-flag-checkered"></i> المرحلة: <span id="level-display">1</span>/50</div>
+            <div class="hud-card"><i class="fa-solid fa-star" style="color: #ffd700;"></i> النقاط: <span id="points-display">0</span></div>
+            <div class="hud-card btn-menu-toggle" id="open-game-menu-btn"><i class="fa-solid fa-bars"></i> القائمة ☰</div>
+        </div>
+        <div class="hud-row">
+            <div class="hud-card"><i class="fa-solid fa-heart" style="color: #ff1744;"></i> الأرواح: <span id="lives-display">❤️❤️❤️</span></div>
+            <div class="hud-card"><i class="fa-solid fa-clock"></i> <span id="timer-display">05:00</span></div>
+        </div>
+    </div>
+
+    <div id="minimap-wrapper">
+        <div class="cat-ear ear-left"><div class="cat-ear-inner"></div></div>
+        <div class="cat-ear ear-right"><div class="cat-ear-inner"></div></div>
+        <div id="minimap-container">
+            <div id="minimap-radar"></div>
+            <div class="player-dot"></div>
+        </div>
+    </div>
+
+    <div class="mobile-controls">
+        <div class="dpad">
+            <div class="touch-btn-large" id="btn-left"><i class="fa-solid fa-arrow-left"></i></div>
+            <div class="touch-btn-large" id="btn-right"><i class="fa-solid fa-arrow-right"></i></div>
+        </div>
+        <div class="pedals">
+            <div class="touch-btn-large pedal-btn" id="btn-down" style="border-color: #ff5252; color: #ff5252;"><i class="fa-solid fa-angle-down"></i></div>
+            <div class="touch-btn-large pedal-btn" id="btn-up" style="border-color: #00c853; color: #00c853;"><i class="fa-solid fa-angle-up"></i></div>
+        </div>
+    </div>
+
+    <div id="banner">
+        <h2 id="banner-title">تهانينا!</h2>
+        <p id="banner-msg">لقد أنقذت جميع الحيوانات!</p>
+        <div id="code-container" style="display: none;">
+            <p>الكود الخاص بك هو (يستخدم عند الادمن فقط):</p>
+            <div class="code-display-box">
+                <span class="code-text" id="generated-code"></span>
+                <button class="btn-copy" onclick="copyCodeText()"><i class="fa-regular fa-copy"></i> نسخ الكود</button>
+            </div>
+        </div>
+        <button class="btn-main" id="banner-btn" style="padding: 8px 20px; font-size: 14px; margin-top: 5px;">حسناً</button>
+    </div>
+
+    <script>
+        let scene, camera, renderer;
+        let playerVehicle, kittyCharacter;
+        let level = 1;
+        let points = 0;
+        let lives = 3;
+        let timeLeft = 300;
+        let timerInterval = null;
+        let gameStarted = false;
+        let invulnerable = false;
+        let cameraMode = 0;
+
+        let speedLevel = 1;
+        let armorLevel = 1;
+        let hasDoublePoints = false;
+
+        let mediaRecorder;
+        let recordedChunks = [];
+        let isRecording = false;
+
+        let animals = [];
+        let animalDots = [];
+        let obstacles = [];
+        let obstacleDots = [];
+
+        const TOTAL_LEVELS = 50;
+        const ANIMALS_PER_LEVEL = 10;
+        const MAP_SIZE = 180;
+
+        const keys = { Forward: false, Backward: false, Left: false, Right: false };
+
+        const animalSpecies = [
+            { name: "قطة", color: 0xffa726 },
+            { name: "أرنب", color: 0xffffff },
+            { name: "كوالا", color: 0x90a4ae },
+            { name: "دب", color: 0x8d6e63 },
+            { name: "بطة", color: 0xffeb3b },
+            { name: "كلب", color: 0xd7ccc8 },
+            { name: "باندا", color: 0x37474f }
+        ];
+
+        function safeStorageGet(key) {
+            try {
+                return localStorage.getItem(key);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function safeStorageSet(key, val) {
+            try {
+                localStorage.setItem(key, val);
+            } catch (e) {}
+        }
+
+        function safeStorageRemove(key) {
+            try {
+                localStorage.removeItem(key);
+            } catch (e) {}
+        }
+
+        function saveUserData() {
+            const data = {
+                points: points,
+                speedLevel: speedLevel,
+                armorLevel: armorLevel,
+                hasDoublePoints: hasDoublePoints,
+                timestamp: Date.now()
+            };
+            safeStorageSet('kitty_game_user_data', JSON.stringify(data));
+        }
+
+        function loadUserData() {
+            const saved = safeStorageGet('kitty_game_user_data');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    const now = Date.now();
+                    const twentyFourHours = 24 * 60 * 60 * 1000;
+
+                    if (now - data.timestamp < twentyFourHours) {
+                        points = data.points || 0;
+                        speedLevel = data.speedLevel || 1;
+                        armorLevel = data.armorLevel || 1;
+                        hasDoublePoints = data.hasDoublePoints || false;
+                    } else {
+                        points = 0;
+                        safeStorageRemove('kitty_game_user_data');
+                    }
+                } catch (e) {
+                    points = 0;
+                }
+            }
+        }
+
+        function init() {
+            if (typeof THREE === 'undefined') {
+                alert('تعذر تحميل مكتبة Three.js تأكد من الاتصال بالإنترنت ثم أعد المحاولة');
+                return;
+            }
+
+            loadUserData();
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xa0e0ff);
+            scene.fog = new THREE.FogExp2(0xa0e0ff, 0.006);
+
+            camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.75);
+            dirLight.position.set(80, 120, 40);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            createTerrain();
+            createPlayerVehicle();
+            setupMobileControls();
+            setupKeyboardControls();
+
+            document.getElementById('points-display').innerText = points;
+
+            window.addEventListener('resize', onWindowResize);
+            animate();
+        }
+
+        function createTerrain() {
+            const groundGeo = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE);
+            const groundMat = new THREE.MeshStandardMaterial({ color: 0x8bc34a, roughness: 0.8 });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            for (let i = 0; i < 40; i++) {
+                const x = (Math.random() - 0.5) * (MAP_SIZE - 20);
+                const z = (Math.random() - 0.5) * (MAP_SIZE - 20);
+                if (Math.abs(x) > 10 || Math.abs(z) > 10) {
+                    createTree(x, z);
+                }
+            }
+        }
+
+        function createTree(x, z) {
+            const treeGroup = new THREE.Group();
+            const trunk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.3, 0.5, 2.5),
+                new THREE.MeshStandardMaterial({ color: 0x795548 })
+            );
+            trunk.position.y = 1.25;
+            trunk.castShadow = true;
+            treeGroup.add(trunk);
+
+            const leaves = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(1.8),
+                new THREE.MeshStandardMaterial({ color: 0x4caf50 })
+            );
+            leaves.position.y = 3;
+            leaves.castShadow = true;
+            treeGroup.add(leaves);
+
+            treeGroup.position.set(x, 0, z);
+            scene.add(treeGroup);
+        }
+
+        function createPlayerVehicle() {
+            playerVehicle = new THREE.Group();
+
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(2.2, 1.1, 3.6),
+                new THREE.MeshStandardMaterial({ color: 0xff69b4, roughness: 0.2 })
+            );
+            body.position.y = 0.75;
+            body.castShadow = true;
+            playerVehicle.add(body);
+
+            const cabin = new THREE.Mesh(
+                new THREE.BoxGeometry(1.8, 0.9, 1.8),
+                new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1 })
+            );
+            cabin.position.set(0, 1.55, -0.2);
+            cabin.castShadow = true;
+            playerVehicle.add(cabin);
+
+            const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.35, 16);
+            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+            wheelGeo.rotateZ(Math.PI / 2);
+
+            [[-1.1, 0.45, 1.1], [1.1, 0.45, 1.1], [-1.1, 0.45, -1.1], [1.1, 0.45, -1.1]].forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+                wheel.position.set(...pos);
+                wheel.castShadow = true;
+                playerVehicle.add(wheel);
+            });
+
+            createHelloKitty(playerVehicle);
+            playerVehicle.position.set(0, 0, 0);
+            scene.add(playerVehicle);
+        }
+
+        function createHelloKitty(parent) {
+            kittyCharacter = new THREE.Group();
+            const kittyMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 16), kittyMat);
+            head.position.set(0, 2.1, 0.2);
+            head.scale.set(1.2, 0.9, 1);
+            kittyCharacter.add(head);
+
+            const earGeo = new THREE.ConeGeometry(0.22, 0.35, 16);
+            const earL = new THREE.Mesh(earGeo, kittyMat);
+            earL.position.set(-0.45, 2.65, 0.2);
+            earL.rotation.z = -0.2;
+            const earR = earL.clone();
+            earR.position.x = 0.45;
+            earR.rotation.z = 0.2;
+            kittyCharacter.add(earL);
+            kittyCharacter.add(earR);
+
+            const bow = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshStandardMaterial({ color: 0xff0066 }));
+            bow.position.set(0.35, 2.55, 0.55);
+            kittyCharacter.add(bow);
+
+            parent.add(kittyCharacter);
+        }
+
+        function createAnimal(x, z, species) {
+            const animalGroup = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({ color: species.color });
+
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), mat);
+            body.position.y = 0.55;
+            body.castShadow = true;
+            animalGroup.add(body);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 16), mat);
+            head.position.set(0, 1.1, 0.18);
+            head.castShadow = true;
+            animalGroup.add(head);
+
+            animalGroup.position.set(x, 0, z);
+            scene.add(animalGroup);
+
+            return { mesh: animalGroup, species: species, active: true };
+        }
+
+        function createObstacle(x, z) {
+            const obsGroup = new THREE.Group();
+
+            const base = new THREE.Mesh(
+                new THREE.BoxGeometry(1.5, 0.3, 1.5),
+                new THREE.MeshStandardMaterial({ color: 0xd50000 })
+            );
+            base.position.y = 0.15;
+            obsGroup.add(base);
+
+            const cone = new THREE.Mesh(
+                new THREE.ConeGeometry(0.6, 1.8, 16),
+                new THREE.MeshStandardMaterial({ color: 0xff1744 })
+            );
+            cone.position.y = 1.0;
+            obsGroup.add(cone);
+
+            obsGroup.position.set(x, 0, z);
+            scene.add(obsGroup);
+
+            return { mesh: obsGroup };
+        }
+
+        function loadLevel(lvl) {
+            level = lvl;
+            document.getElementById('level-display').innerText = level;
+
+            animals.forEach(a => scene.remove(a.mesh));
+            animals = [];
+
+            obstacles.forEach(o => scene.remove(o.mesh));
+            obstacles = [];
+
+            const minimapRadar = document.getElementById('minimap-radar');
+            minimapRadar.innerHTML = '';
+            animalDots = [];
+            obstacleDots = [];
+
+            for (let i = 0; i < ANIMALS_PER_LEVEL; i++) {
+                const species = animalSpecies[(i + level) % animalSpecies.length];
+                const x = (Math.random() - 0.5) * (MAP_SIZE - 35);
+                const z = (Math.random() - 0.5) * (MAP_SIZE - 35);
+
+                const animalObj = createAnimal(x, z, species);
+                animals.push(animalObj);
+
+                const dot = document.createElement('div');
+                dot.className = 'map-dot animal-dot';
+                minimapRadar.appendChild(dot);
+                animalDots.push(dot);
+            }
+
+            const obstacleCount = Math.min(8 + Math.floor(level / 2), 25);
+            for (let i = 0; i < obstacleCount; i++) {
+                const x = (Math.random() - 0.5) * (MAP_SIZE - 35);
+                const z = (Math.random() - 0.5) * (MAP_SIZE - 35);
+                if (Math.abs(x) > 8 || Math.abs(z) > 8) {
+                    const obsObj = createObstacle(x, z);
+                    obstacles.push(obsObj);
+
+                    const dot = document.createElement('div');
+                    dot.className = 'map-dot obstacle-dot';
+                    minimapRadar.appendChild(dot);
+                    obstacleDots.push(dot);
+                }
+            }
+
+            resetTimer();
+            if (playerVehicle) {
+                playerVehicle.position.set(0, 0, 0);
+                playerVehicle.rotation.set(0, 0, 0);
+            }
+        }
+
+        function startGame() {
+            loadLevel(1);
+            document.getElementById('main-menu-modal').classList.remove('active');
+            gameStarted = true;
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 300;
+            updateTimerDisplay();
+
+            timerInterval = setInterval(() => {
+                if (!gameStarted) return;
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeOut();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            document.getElementById('timer-display').innerText =
+                `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function handleTimeOut() {
+            lives--;
+            updateLivesDisplay();
+
+            if (lives <= 0) {
+                showBanner("انتهت اللعبة!", "للأسف انتهت أرواحك ووقتك.", false, "إعادة اللعبة", () => {
+                    lives = 3;
+                    points = 0;
+                    document.getElementById('points-display').innerText = points;
+                    saveUserData();
+                    updateLivesDisplay();
+                    loadLevel(1);
+                    hideBanner();
+                });
+            } else {
+                showBanner("انتهى الوقت!", "فقدت روحاً واحدة. حاول مجدداً!", false, "إعادة المرحلة", () => {
+                    loadLevel(level);
+                    hideBanner();
+                });
+            }
+        }
+
+        function updateLivesDisplay() {
+            let hearts = "";
+            for (let i = 0; i < lives; i++) hearts += "❤️";
+            document.getElementById('lives-display').innerText = hearts || "💀";
+        }
+
+        function setupMobileControls() {
+            bindTouch('btn-up', 'Forward');
+            bindTouch('btn-down', 'Backward');
+            bindTouch('btn-left', 'Left');
+            bindTouch('btn-right', 'Right');
+        }
+
+        function setupKeyboardControls() {
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.Forward = true;
+                if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.Backward = true;
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.Left = true;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.Right = true;
+            });
+            window.addEventListener('keyup', (e) => {
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.Forward = false;
+                if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.Backward = false;
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.Left = false;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.Right = false;
+            });
+        }
+
+        function bindTouch(id, keyName) {
+            const el = document.getElementById(id);
+            const start = (e) => { e.preventDefault(); keys[keyName] = true; };
+            const end = (e) => { e.preventDefault(); keys[keyName] = false; };
+
+            el.addEventListener('touchstart', start, { passive: false });
+            el.addEventListener('touchend', end, { passive: false });
+            el.addEventListener('touchcancel', end, { passive: false });
+            el.addEventListener('mousedown', start);
+            el.addEventListener('mouseup', end);
+            el.addEventListener('mouseleave', end);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (gameStarted && playerVehicle) {
+                let currentSpeed = 0.32 + (speedLevel - 1) * 0.12;
+
+                if (keys.Forward) playerVehicle.translateZ(-currentSpeed);
+                if (keys.Backward) playerVehicle.translateZ(currentSpeed * 0.5);
+                if (keys.Left) playerVehicle.rotation.y += 0.045;
+                if (keys.Right) playerVehicle.rotation.y -= 0.045;
+
+                const halfMap = MAP_SIZE / 2 - 4;
+                playerVehicle.position.x = Math.max(-halfMap, Math.min(halfMap, playerVehicle.position.x));
+                playerVehicle.position.z = Math.max(-halfMap, Math.min(halfMap, playerVehicle.position.z));
+
+                if (kittyCharacter && (keys.Forward || keys.Backward)) {
+                    kittyCharacter.position.y = Math.sin(Date.now() * 0.01) * 0.06;
+                }
+
+                let camOffsetConfig = new THREE.Vector3(0, 7, 12);
+                if (cameraMode === 1) camOffsetConfig = new THREE.Vector3(0, 4, 8);
+                if (cameraMode === 2) camOffsetConfig = new THREE.Vector3(0, 14, 18);
+
+                const camOffset = camOffsetConfig.applyMatrix4(playerVehicle.matrixWorld);
+                camera.position.lerp(camOffset, 0.12);
+                camera.lookAt(playerVehicle.position.clone().add(new THREE.Vector3(0, 1.2, 0)));
+
+                checkAnimalPickups();
+                checkObstacleCollisions();
+                updateDynamicMinimap();
+            }
+
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        function checkAnimalPickups() {
+            animals.forEach((anim, idx) => {
+                if (anim.active) {
+                    anim.mesh.rotation.y += 0.02;
+                    anim.mesh.position.y = Math.sin(Date.now() * 0.003 + idx) * 0.15 + 0.15;
+
+                    if (playerVehicle.position.distanceTo(anim.mesh.position) < 2.3) {
+                        anim.active = false;
+                        scene.remove(anim.mesh);
+
+                        if (animalDots[idx]) animalDots[idx].style.display = 'none';
+
+                        points += 1;
+                        document.getElementById('points-display').innerText = points;
+                        saveUserData();
+
+                        checkLevelComplete();
+                    }
+                }
+            });
+        }
+
+        function checkObstacleCollisions() {
+            if (invulnerable) return;
+
+            obstacles.forEach(obs => {
+                if (playerVehicle.position.distanceTo(obs.mesh.position) < 2.0) {
+                    let damage = 1;
+                    if (armorLevel === 2) damage = 1;
+                    if (armorLevel === 3) {
+                        damage = Math.random() > 0.5 ? 0 : 1;
+                    }
+
+                    if (damage > 0) {
+                        lives--;
+                        updateLivesDisplay();
+                        triggerHurtEffect();
+                    }
+
+                    invulnerable = true;
+                    setTimeout(() => { invulnerable = false; }, 1500);
+
+                    if (lives <= 0) {
+                        showBanner("انتهت اللعبة!", "اصطدمت بالحواجز وانتهت أرواحك!", false, "إعادة اللعبة", () => {
+                            lives = 3;
+                            points = 0;
+                            document.getElementById('points-display').innerText = points;
+                            saveUserData();
+                            updateLivesDisplay();
+                            loadLevel(1);
+                            hideBanner();
+                        });
+                    }
+                }
+            });
+        }
+
+        function triggerHurtEffect() {
+            const overlay = document.getElementById('hurt-effect');
+            overlay.className = 'hurt-overlay';
+            setTimeout(() => { overlay.className = ''; }, 400);
+        }
+
+        function checkLevelComplete() {
+            if (animals.filter(a => a.active).length === 0) {
+                clearInterval(timerInterval);
+
+                if (level < TOTAL_LEVELS) {
+                    showBanner(`المرحلة ${level} مكتملة!`, `عظيم! أنقذت جميع الحيوانات وحصلت على النقاط!`, false, "المرحلة التالية ➔", () => {
+                        hideBanner();
+                        loadLevel(level + 1);
+                    });
+                } else {
+                    showBanner("🏆 أسطوري!", "لقد أنهيت جميع الـ 50 مرحلة بنجاح!", false, "إعادة اللعبة", () => {
+                        hideBanner();
+                        loadLevel(1);
+                    });
+                }
+            }
+        }
+
+        function updateDynamicMinimap() {
+            const radar = document.getElementById('minimap-radar');
+            radar.style.transform = `rotate(${playerVehicle.rotation.y}rad)`;
+
+            const mapScale = 0.45;
+
+            animals.forEach((anim, i) => {
+                if (anim.active && animalDots[i]) {
+                    const relX = (anim.mesh.position.x - playerVehicle.position.x) * mapScale;
+                    const relZ = (anim.mesh.position.z - playerVehicle.position.z) * mapScale;
+                    animalDots[i].style.left = `${50 + relX}%`;
+                    animalDots[i].style.top = `${50 + relZ}%`;
+                }
+            });
+
+            obstacles.forEach((obs, i) => {
+                if (obstacleDots[i]) {
+                    const relX = (obs.mesh.position.x - playerVehicle.position.x) * mapScale;
+                    const relZ = (obs.mesh.position.z - playerVehicle.position.z) * mapScale;
+                    obstacleDots[i].style.left = `${50 + relX}%`;
+                    obstacleDots[i].style.top = `${50 + relZ}%`;
+                }
+            });
+        }
+
+        const upgradeModal = document.getElementById('upgrade-modal');
+        function openUpgradeMenu() {
+            document.getElementById('upgrade-points-display').innerText = points;
+            updateUpgradeUI();
+            upgradeModal.classList.add('active');
+        }
+        function closeUpgradeMenu() { upgradeModal.classList.remove('active'); }
+
+        function updateUpgradeUI() {
+            document.getElementById('speed-lvl').innerText = speedLevel;
+            const speedPrices = [200, 400, 1000];
+            if (speedLevel <= 3) {
+                document.getElementById('speed-price').innerText = `السعر: ${speedPrices[speedLevel-1]} نقطة`;
+            } else {
+                document.getElementById('speed-price').innerText = `تم الوصول للفل الأقصى ✅`;
+            }
+
+            document.getElementById('armor-lvl').innerText = armorLevel;
+            const armorPrices = [200, 400, 1000];
+            if (armorLevel <= 3) {
+                document.getElementById('armor-price').innerText = `السعر: ${armorPrices[armorLevel-1]} نقطة`;
+            } else {
+                document.getElementById('armor-price').innerText = `تم الوصول للفل الأقصى ✅`;
+            }
+
+            if (hasDoublePoints) {
+                document.getElementById('double-status').innerText = `مفعل بنجاح (2X) (1 نقطة لكل حيوان)`;
+                document.getElementById('double-buy-btn').innerText = `مفعل`;
+                document.getElementById('double-buy-btn').disabled = true;
+            } else {
+                document.getElementById('double-status').innerText = `السعر: 5000 نقطة (يمنحك 1 نقطة لكل حيوان)`;
+            }
+        }
+
+        function upgradeSpeed() {
+            const prices = [200, 400, 1000];
+            if (speedLevel >= 3) {
+                alert('لقد وصلت للفل الأقصى للسرعة!');
+                return;
+            }
+            const cost = prices[speedLevel - 1];
+            if (points >= cost) {
+                points -= cost;
+                speedLevel++;
+                saveUserData();
+                document.getElementById('points-display').innerText = points;
+                document.getElementById('upgrade-points-display').innerText = points;
+                updateUpgradeUI();
+                alert('⚡ تم تطوير سرعة السيارة بنجاح!');
+            } else {
+                alert(`نقاطك غير كافية! تحتاج إلى ${cost} نقطة.`);
+            }
+        }
+
+        function upgradeArmor() {
+            const prices = [200, 400, 1000];
+            if (armorLevel >= 3) {
+                alert('لقد وصلت للفل الأقصى للدرع!');
+                return;
+            }
+            const cost = prices[armorLevel - 1];
+            if (points >= cost) {
+                points -= cost;
+                armorLevel++;
+                saveUserData();
+                document.getElementById('points-display').innerText = points;
+                document.getElementById('upgrade-points-display').innerText = points;
+                updateUpgradeUI();
+                alert('🛡️ تم تطوير درع السيارة بنجاح!');
+            } else {
+                alert(`نقاطك غير كافية! تحتاج إلى ${cost} نقطة.`);
+            }
+        }
+
+        function buyDoublePoints() {
+            if (hasDoublePoints) return;
+            const cost = 5000;
+            if (points >= cost) {
+                points -= cost;
+                hasDoublePoints = true;
+                saveUserData();
+                document.getElementById('points-display').innerText = points;
+                document.getElementById('upgrade-points-display').innerText = points;
+                updateUpgradeUI();
+                alert('🔥 مبروك! تم تفعيل ميزة "دبل النقاط" (2X) بنجاح!');
+            } else {
+                alert(`نقاطك غير كافية! تحتاج إلى ${cost} نقطة.`);
+            }
+        }
+
+        const storeModal = document.getElementById('store-modal');
+        function openStore() { storeModal.classList.add('active'); }
+        document.getElementById('close-store-btn').addEventListener('click', () => storeModal.classList.remove('active'));
+
+        function buyCode(codeValue, cost) {
+            if (points >= cost) {
+                points -= cost;
+                document.getElementById('points-display').innerText = points;
+                saveUserData();
+
+                const generatedCode = `HK-${codeValue}-` + Math.random().toString(36).substr(2, 6).toUpperCase();
+
+                storeModal.classList.remove('active');
+
+                setTimeout(() => {
+                    showBanner("تم الشراء بنجاح! 🎉", `كود ${codeValue} جاهز للاستخدام عند الادمن في سيرفر Outlaw`, true, "حسناً", () => {
+                        hideBanner();
+                    }, generatedCode);
+                }, 200);
+
+            } else {
+                alert(`نقاطك غير كافية! تحتاج إلى ${cost} نقطة للشراء. لديك الآن ${points} نقطة فقط.`);
+            }
+        }
+
+        function copyCodeText() {
+            const codeText = document.getElementById('generated-code').innerText;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(codeText).then(() => {
+                    alert('📋 تم نسخ الكود بنجاح! اذهب إلى الادمن في سيرفر Outlaw ثم ارسل احد المشرفين ثم ارسل الكود مع سكرين شوت من اللعبة.');
+                }).catch(() => {
+                    alert('الكود هو: ' + codeText);
+                });
+            } else {
+                alert('الكود هو: ' + codeText);
+            }
+        }
+
+        function showBanner(title, msg, showCode, btnText, btnCallback, codeStr = "") {
+            document.getElementById('banner-title').innerText = title;
+            document.getElementById('banner-msg').innerText = msg;
+
+            const codeContainer = document.getElementById('code-container');
+            if (showCode) {
+                codeContainer.style.display = 'block';
+                document.getElementById('generated-code').innerText = codeStr;
+            } else {
+                codeContainer.style.display = 'none';
+            }
+
+            const btn = document.getElementById('banner-btn');
+            btn.innerText = btnText;
+            btn.onclick = btnCallback;
+
+            document.getElementById('banner').classList.add('show');
+        }
+
+        function hideBanner() {
+            document.getElementById('banner').classList.remove('show');
+        }
+
+        function recordVideo() {
+            closeGameMenu();
+            if (!isRecording) {
+                try {
+                    const stream = renderer.domElement.captureStream(30);
+                    mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+                    recordedChunks = [];
+
+                    mediaRecorder.ondataavailable = (e) => {
+                        if (e.data.size > 0) recordedChunks.push(e.data);
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = `hello-kitty-gameplay-lvl${level}.webm`;
+                        link.click();
+                        document.getElementById('rec-indicator').style.display = 'none';
+                        alert('🎥 تم حفظ فيديو اللعبة في ألبوم جهازك بنجاح!');
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    document.getElementById('rec-indicator').style.display = 'flex';
+                    alert('🔴 بدأ تسجيل الفيديو! اضغط مرة أخرى في القائمة لإيقافه وحفظه.');
+                } catch (err) {
+                    alert('متصفحك لا يدعم تسجيل الفيديو المباشر.');
+                }
+            } else {
+                mediaRecorder.stop();
+                isRecording = false;
+            }
+        }
+
+        function takePhoto() {
+            closeGameMenu();
+            renderer.render(scene, camera);
+            const dataUrl = renderer.domElement.toDataURL('image/png');
+
+            const link = document.createElement('a');
+            link.download = `hello-kitty-photo-lvl${level}.png`;
+            link.href = dataUrl;
+            link.click();
+
+            alert('📸 تم التقاط الصورة وحفظها في ألبوم الصور بالجوال!');
+        }
+
+        function goToMainMenu() {
+            closeGameMenu();
+            gameStarted = false;
+            document.getElementById('main-menu-modal').classList.add('active');
+        }
+
+        function changeCameraAngle() {
+            cameraMode = (cameraMode + 1) % 3;
+            const modeNames = ["العادية 🚗", "القريبة 🔍", "المرتفعة 🌐"];
+            alert(`📹 تم تغيير زاوية الكاميرا إلى: ${modeNames[cameraMode]}`);
+            closeGameMenu();
+        }
+
+        const gameMenuModal = document.getElementById('game-menu-modal');
+        document.getElementById('start-game-btn').addEventListener('click', startGame);
+        document.getElementById('open-game-menu-btn').addEventListener('click', () => gameMenuModal.classList.add('active'));
+        document.getElementById('close-game-menu-btn').addEventListener('click', closeGameMenu);
+
+        function closeGameMenu() {
+            gameMenuModal.classList.remove('active');
+        }
+
+        function onWindowResize() {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>

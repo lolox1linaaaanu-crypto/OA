@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ميدان الدبابات 3D - للجوال</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1b262c;
+            position: fixed;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .hud-top {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .hud-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            gap: 4px;
+        }
+
+        .hud-card {
+            background: rgba(20, 30, 38, 0.92);
+            backdrop-filter: blur(8px);
+            padding: 5px 10px;
+            border-radius: 14px;
+            border: 2px solid #4ecca3;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: bold;
+            color: #eeeeee;
+            font-size: 11px;
+            pointer-events: auto;
+            white-space: nowrap;
+        }
+
+        .hud-card i {
+            font-size: 13px;
+            color: #4ecca3;
+        }
+
+        .btn-menu-toggle {
+            cursor: pointer;
+            background: linear-gradient(135deg, #2e7d32, #1b5e20);
+            color: #ffffff !important;
+            border-color: #81c784;
+            padding: 5px 12px;
+            font-size: 13px;
+        }
+
+        #minimap-wrapper {
+            position: absolute;
+            bottom: 92px;
+            right: 12px;
+            width: 84px;
+            height: 84px;
+            z-index: 10;
+        }
+
+        #minimap-container {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 3px solid #4ecca3;
+            background: rgba(18, 28, 35, 0.92);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+            overflow: hidden;
+            position: relative;
+        }
+
+        #minimap-radar {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: center center;
+        }
+
+        .map-dot {
+            position: absolute;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .player-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 9px;
+            height: 9px;
+            background-color: #4ecca3;
+            border: 1.5px solid #fff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+        }
+
+        .enemy-dot {
+            background-color: #ff5252;
+            border: 1px solid #fff;
+            z-index: 3;
+        }
+
+        .wall-dot {
+            background-color: #ffa726;
+            border: 1px solid #fff;
+            z-index: 2;
+        }
+
+        .mobile-controls {
+            position: absolute;
+            bottom: 12px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 0 12px;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .dpad, .action-pad {
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+            align-items: center;
+        }
+
+        .touch-btn-large {
+            width: 54px;
+            height: 54px;
+            background: rgba(25, 38, 48, 0.92);
+            border: 2.5px solid #4ecca3;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            color: #4ecca3;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+            cursor: pointer;
+        }
+
+        .touch-btn-large:active {
+            background: #4ecca3;
+            color: #121c23;
+            transform: scale(0.92);
+        }
+
+        .pedal-btn {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+        }
+
+        .fire-btn {
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e53935, #b71c1c);
+            border-color: #ff8a80;
+            color: #ffffff;
+            font-size: 22px;
+        }
+
+        .fire-btn:active {
+            background: #ff5252;
+            color: #ffffff;
+        }
+
+        .modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(6px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: #1a2630;
+            width: 88%;
+            max-width: 360px;
+            border-radius: 22px;
+            padding: 20px;
+            border: 3px solid #4ecca3;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            color: #f1f5f9;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .modal-title {
+            color: #4ecca3;
+            font-size: 21px;
+            margin-bottom: 10px;
+        }
+
+        .btn-main {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 16px;
+            border: none;
+            background: linear-gradient(135deg, #4ecca3, #2e7d32);
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            cursor: pointer;
+        }
+
+        .btn-main:active {
+            transform: scale(0.97);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #37474f, #263238);
+            border: 1px solid #4ecca3;
+        }
+
+        .store-item {
+            background: #233340;
+            border: 2px dashed #4ecca3;
+            border-radius: 15px;
+            padding: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .store-item-info { text-align: right; }
+        .store-item-title { font-weight: bold; color: #4ecca3; font-size: 13px; }
+        .store-item-price { color: #cbd5e1; font-size: 11px; }
+
+        .btn-buy {
+            background: #00c853;
+            color: white;
+            border: none;
+            padding: 7px 12px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .instructions-box {
+            background: #142029;
+            border: 2px solid #4ecca3;
+            border-radius: 12px;
+            padding: 10px;
+            margin-top: 10px;
+            text-align: right;
+            font-size: 11px;
+            color: #cbd5e1;
+            line-height: 1.6;
+        }
+
+        .btn-close {
+            background: #e53935;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 14px;
+            font-weight: bold;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        #banner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 88%;
+            max-width: 330px;
+            background: #1a2630;
+            padding: 20px;
+            border-radius: 22px;
+            border: 3px solid #4ecca3;
+            text-align: center;
+            z-index: 200;
+            transition: transform 0.25s ease;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.55);
+            pointer-events: none;
+            color: #f1f5f9;
+        }
+
+        #banner.show {
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+
+        #banner h2 {
+            color: #4ecca3;
+            font-size: 19px;
+            margin-bottom: 8px;
+        }
+
+        #banner p {
+            color: #cbd5e1;
+            font-size: 13px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .code-display-box {
+            background: #121c23;
+            padding: 8px;
+            border-radius: 10px;
+            border: 1px dashed #4ecca3;
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .code-text {
+            font-family: monospace;
+            font-weight: bold;
+            color: #4ecca3;
+            font-size: 14px;
+        }
+
+        .btn-copy {
+            background: #00c853;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .btn-copy:active { transform: scale(0.95); }
+
+        @keyframes hurtFlash {
+            0% { background-color: rgba(255, 40, 40, 0.42); }
+            100% { background-color: transparent; }
+        }
+
+        .hurt-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 99;
+            animation: hurtFlash 0.35s ease-out;
+        }
+
+        #rec-indicator {
+            position: absolute;
+            top: 68px;
+            left: 12px;
+            background: rgba(229, 57, 53, 0.9);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: bold;
+            display: none;
+            align-items: center;
+            gap: 5px;
+            z-index: 25;
+            animation: pulseRec 1s infinite alternate;
+        }
+        @keyframes pulseRec {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="hurt-effect"></div>
+    <div id="rec-indicator"><i class="fa-solid fa-circle" style="color:white; font-size: 8px;"></i> جاري تسجيل الفيديو...</div>
+
+    <div class="modal active" id="start-modal">
+        <div class="modal-content">
+            <h2 class="modal-title">لعبة الدبابات 3D</h2>
+            <p style="color: #cbd5e1; font-size: 12px; margin-bottom: 14px; line-height: 1.6;">
+                دمر دبابات العدو وطور دبابتك لشراء الأكواد كل دبابة تقتلها تعطي 1 نقطة فقط
+            </p>
+            <button class="btn-main" id="start-btn">إبدأ المعركة</button>
+            <button class="btn-main btn-secondary" id="open-upgrade-btn">تطوير الدبابة</button>
+            <button class="btn-main btn-secondary" id="open-store-btn">شراء أكواد</button>
+            <button class="btn-main btn-secondary" id="controls-help-btn">طريقة التحكم</button>
+        </div>
+    </div>
+
+    <div class="modal" id="upgrade-modal">
+        <div class="modal-content">
+            <h2 class="modal-title">تطوير الدبابة</h2>
+            <p style="font-size: 11px; color: #cbd5e1; margin-bottom: 10px;">نقاطك الحالية: <span id="upgrade-points-display" style="color: #4ecca3; font-weight: bold;">0</span></p>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">تطوير السرعة (لفل <span id="speed-lvl">1</span>/3)</div>
+                    <div class="store-item-price" id="speed-price">السعر: 200 نقطة</div>
+                </div>
+                <button class="btn-buy" id="upgrade-speed-btn">تطوير</button>
+            </div>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">تطوير الدرع (لفل <span id="armor-lvl">1</span>/3)</div>
+                    <div class="store-item-price" id="armor-price">السعر: 200 نقطة</div>
+                </div>
+                <button class="btn-buy" id="upgrade-armor-btn">تطوير</button>
+            </div>
+
+            <div class="store-item" style="border-color: #ffd700; background: #2a3328;">
+                <div class="store-item-info">
+                    <div class="store-item-title">دبل النقاط 2X</div>
+                    <div class="store-item-price" id="double-status">السعر: 5000 نقطة (يمنحك 1 نقطة لكل دبابة)</div>
+                </div>
+                <button class="btn-buy" id="double-buy-btn" style="background: #ffd700; color: #000;">شراء</button>
+            </div>
+
+            <button class="btn-close" id="close-upgrade-btn">إغلاق</button>
+        </div>
+    </div>
+
+    <div class="modal" id="store-modal">
+        <div class="modal-content">
+            <h2 class="modal-title">شراء أكواد</h2>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">كود 30</div>
+                    <div class="store-item-price">السعر: 9000 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="buyCode(30, 9000)">شراء</button>
+            </div>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">كود 50</div>
+                    <div class="store-item-price">السعر: 20000 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="buyCode(50, 20000)">شراء</button>
+            </div>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">كود 100</div>
+                    <div class="store-item-price">السعر: 40000 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="buyCode(100, 40000)">شراء</button>
+            </div>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">كود 200</div>
+                    <div class="store-item-price">السعر: 60000 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="buyCode(200, 60000)">شراء</button>
+            </div>
+
+            <div class="store-item">
+                <div class="store-item-info">
+                    <div class="store-item-title">كود 300</div>
+                    <div class="store-item-price">السعر: 500000 نقطة</div>
+                </div>
+                <button class="btn-buy" onclick="buyCode(300, 500000)">شراء</button>
+            </div>
+
+            <div class="instructions-box">
+                <strong>طريقة الحصول على الكود بعد الشراء:</strong><br>
+                اذهب إلى الادمن في سيرفر Outlaw ثم ارسل احد المشرفين<br>
+                ثم ارسل الكود مع سكرين شوت من اللعبة.
+            </div>
+
+            <button class="btn-close" id="close-store-btn">إغلاق</button>
+        </div>
+    </div>
+
+    <div class="modal" id="help-modal">
+        <div class="modal-content">
+            <h2 class="modal-title">طريقة التحكم</h2>
+            <p style="color: #cbd5e1; font-size: 12px; text-align: right; line-height: 1.8;">
+                • <b>الأسهم اليسرى واليمنى:</b> تدوير الدبابة وبرج المدفع.<br>
+                • <b>الأسهم العلوية والسفلية:</b> التقدم للأمام أو الرجوع للخلف.<br>
+                • <b>زر القذيفة الأحمر:</b> إطلاق قذيفة نحو الهدف.<br>
+                • <b>الرادار:</b> النقطة الخضراء دبابتك، الحمراء أعداء، والبرتقالية سواتر.
+            </p>
+            <button class="btn-close" id="close-help-btn">إغلاق</button>
+        </div>
+    </div>
+
+    <div class="modal" id="pause-modal">
+        <div class="modal-content">
+            <h2 class="modal-title">القائمة</h2>
+            <button class="btn-main" id="resume-btn">متابعة اللعب</button>
+            <button class="btn-main btn-secondary" id="record-video-btn">تصوير فيديو للعبة</button>
+            <button class="btn-main btn-secondary" id="take-photo-btn">تصوير صورة من اللعبة</button>
+            <button class="btn-main btn-secondary" id="switch-cam-btn">تغيير زاوية الكاميرا</button>
+            <button class="btn-main btn-secondary" id="restart-btn">إعادة الموجة</button>
+            <button class="btn-main btn-secondary" id="go-main-menu-btn">القائمة الرئيسية</button>
+        </div>
+    </div>
+
+    <div class="hud-top">
+        <div class="hud-row">
+            <div class="hud-card"><i class="fa-solid fa-layer-group"></i> الموجة: <span id="wave-display">1</span></div>
+            <div class="hud-card"><i class="fa-solid fa-crosshairs" style="color: #ffd700;"></i> النقاط: <span id="score-display">0</span></div>
+            <div class="hud-card btn-menu-toggle" id="open-menu-btn"><i class="fa-solid fa-bars"></i> القائمة</div>
+        </div>
+        <div class="hud-row">
+            <div class="hud-card"><i class="fa-solid fa-shield-halved" style="color: #ff5252;"></i> الدرع: <span id="hp-display">100%</span></div>
+            <div class="hud-card"><i class="fa-solid fa-clock"></i> <span id="timer-display">02:00</span></div>
+        </div>
+    </div>
+
+    <div id="minimap-wrapper">
+        <div id="minimap-container">
+            <div id="minimap-radar"></div>
+            <div class="player-dot"></div>
+        </div>
+    </div>
+
+    <div class="mobile-controls">
+        <div class="dpad">
+            <div class="touch-btn-large" id="btn-left"><i class="fa-solid fa-arrow-left"></i></div>
+            <div class="touch-btn-large" id="btn-right"><i class="fa-solid fa-arrow-right"></i></div>
+        </div>
+        <div class="action-pad">
+            <div class="touch-btn-large fire-btn" id="btn-fire"><i class="fa-solid fa-burst"></i></div>
+            <div class="touch-btn-large pedal-btn" id="btn-down" style="border-color: #ff5252; color: #ff5252;"><i class="fa-solid fa-angle-down"></i></div>
+            <div class="touch-btn-large pedal-btn" id="btn-up" style="border-color: #4ecca3; color: #4ecca3;"><i class="fa-solid fa-angle-up"></i></div>
+        </div>
+    </div>
+
+    <div id="banner">
+        <h2 id="banner-title">نتيجة الموجة</h2>
+        <p id="banner-msg">تم تدمير جميع الأعداء.</p>
+        <div id="code-container" style="display: none;">
+            <p>الكود الخاص بك هو (يستخدم عند الادمن فقط):</p>
+            <div class="code-display-box">
+                <span class="code-text" id="generated-code"></span>
+                <button class="btn-copy" onclick="copyCodeText()"><i class="fa-regular fa-copy"></i> نسخ الكود</button>
+            </div>
+        </div>
+        <button class="btn-main" id="banner-btn">الموجة التالية</button>
+    </div>
+
+    <script>
+        let scene, camera, renderer;
+        let playerTank;
+        let wave = 1;
+        let score = 0;
+        let hp = 100;
+        let timeLeft = 120;
+        let timerInterval = null;
+        let gameActive = false;
+        let cameraMode = 0;
+        let lastShotTime = 0;
+
+        let speedLevel = 1;
+        let armorLevel = 1;
+        let hasDoublePoints = false;
+
+        let mediaRecorder;
+        let recordedChunks = [];
+        let isRecording = false;
+
+        let enemies = [];
+        let enemyDots = [];
+        let projectiles = [];
+        let walls = [];
+        let wallDots = [];
+
+        const MAP_SIZE = 180;
+        const keys = { Forward: false, Backward: false, Left: false, Right: false };
+
+        function saveUserData() {
+            const data = {
+                score: score,
+                speedLevel: speedLevel,
+                armorLevel: armorLevel,
+                hasDoublePoints: hasDoublePoints,
+                timestamp: Date.now()
+            };
+            localStorage.setItem('tank_game_user_data', JSON.stringify(data));
+        }
+
+        function loadUserData() {
+            const saved = localStorage.getItem('tank_game_user_data');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    const now = Date.now();
+                    const twentyFourHours = 24 * 60 * 60 * 1000;
+                    if (now - data.timestamp < twentyFourHours) {
+                        score = data.score || 0;
+                        speedLevel = data.speedLevel || 1;
+                        armorLevel = data.armorLevel || 1;
+                        hasDoublePoints = data.hasDoublePoints || false;
+                    } else {
+                        score = 0;
+                        localStorage.removeItem('tank_game_user_data');
+                    }
+                } catch (e) {
+                    score = 0;
+                }
+            }
+        }
+
+        function init() {
+            loadUserData();
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x263238);
+            scene.fog = new THREE.FogExp2(0x263238, 0.0055);
+
+            camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+            dirLight.position.set(70, 120, 50);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            createArena();
+            createPlayerTank();
+            setupControls();
+            updateHud();
+
+            window.addEventListener('resize', onWindowResize);
+            animate();
+        }
+
+        function createArena() {
+            const ground = new THREE.Mesh(
+                new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE),
+                new THREE.MeshStandardMaterial({ color: 0x37474f, roughness: 0.85 })
+            );
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            const grid = new THREE.GridHelper(MAP_SIZE, 36, 0x546e7a, 0x455a64);
+            grid.position.y = 0.02;
+            scene.add(grid);
+
+            const wallCount = 16;
+            for (let i = 0; i < wallCount; i++) {
+                const x = (Math.random() - 0.5) * (MAP_SIZE - 36);
+                const z = (Math.random() - 0.5) * (MAP_SIZE - 36);
+                if (Math.hypot(x, z) > 16) {
+                    const box = new THREE.Mesh(
+                        new THREE.BoxGeometry(6, 3.2, 6),
+                        new THREE.MeshStandardMaterial({ color: 0x607d8b, roughness: 0.6 })
+                    );
+                    box.position.set(x, 1.6, z);
+                    box.castShadow = true;
+                    box.receiveShadow = true;
+                    scene.add(box);
+                    walls.push({ mesh: box, radius: 3.4 });
+                }
+            }
+        }
+
+        function buildTankMesh(hullColor, turretColor) {
+            const tank = new THREE.Group();
+
+            const hull = new THREE.Mesh(
+                new THREE.BoxGeometry(2.6, 1.0, 4.0),
+                new THREE.MeshStandardMaterial({ color: hullColor, roughness: 0.35 })
+            );
+            hull.position.y = 0.75;
+            hull.castShadow = true;
+            tank.add(hull);
+
+            const treadGeo = new THREE.BoxGeometry(0.55, 0.85, 4.2);
+            const treadMat = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.8 });
+            const leftTread = new THREE.Mesh(treadGeo, treadMat);
+            leftTread.position.set(-1.4, 0.45, 0);
+            leftTread.castShadow = true;
+            const rightTread = new THREE.Mesh(treadGeo, treadMat);
+            rightTread.position.set(1.4, 0.45, 0);
+            rightTread.castShadow = true;
+            tank.add(leftTread, rightTread);
+
+            const turret = new THREE.Group();
+            turret.position.set(0, 1.45, -0.15);
+
+            const dome = new THREE.Mesh(
+                new THREE.BoxGeometry(1.8, 0.75, 2.0),
+                new THREE.MeshStandardMaterial({ color: turretColor, roughness: 0.3 })
+            );
+            dome.castShadow = true;
+            turret.add(dome);
+
+            const barrel = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.16, 0.2, 2.5, 12),
+                new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.5, roughness: 0.4 })
+            );
+            barrel.rotation.x = Math.PI / 2;
+            barrel.position.set(0, 0.05, -2.0);
+            barrel.castShadow = true;
+            turret.add(barrel);
+
+            tank.add(turret);
+            return { tank, turret };
+        }
+
+        function createPlayerTank() {
+            const built = buildTankMesh(0x2e7d32, 0x4ecca3);
+            playerTank = built.tank;
+            playerTank.position.set(0, 0, 0);
+            scene.add(playerTank);
+        }
+
+        function spawnWave(waveNum) {
+            wave = waveNum;
+            hp = 100;
+            updateHud();
+
+            enemies.forEach(e => scene.remove(e.mesh));
+            enemies = [];
+
+            projectiles.forEach(p => scene.remove(p.mesh));
+            projectiles = [];
+
+            const radar = document.getElementById('minimap-radar');
+            radar.innerHTML = '';
+            enemyDots = [];
+            wallDots = [];
+
+            walls.forEach(w => {
+                const dot = document.createElement('div');
+                dot.className = 'map-dot wall-dot';
+                radar.appendChild(dot);
+                wallDots.push(dot);
+            });
+
+            const enemyCount = Math.min(3 + wave, 12);
+            for (let i = 0; i < enemyCount; i++) {
+                let x, z;
+                do {
+                    x = (Math.random() - 0.5) * (MAP_SIZE - 30);
+                    z = (Math.random() - 0.5) * (MAP_SIZE - 30);
+                } while (Math.hypot(x, z) < 28);
+
+                const built = buildTankMesh(0xb71c1c, 0xff5252);
+                built.tank.position.set(x, 0, z);
+                built.tank.rotation.y = Math.random() * Math.PI * 2;
+                scene.add(built.tank);
+
+                enemies.push({
+                    mesh: built.tank,
+                    hp: 40 + (wave - 1) * 10,
+                    cooldown: 1200 + Math.random() * 1400,
+                    lastFire: Date.now() + Math.random() * 1000,
+                    turnDir: Math.random() > 0.5 ? 1 : -1,
+                    nextTurn: Date.now() + 1500 + Math.random() * 2000
+                });
+
+                const dot = document.createElement('div');
+                dot.className = 'map-dot enemy-dot';
+                radar.appendChild(dot);
+                enemyDots.push(dot);
+            }
+
+            if (playerTank) {
+                playerTank.position.set(0, 0, 0);
+                playerTank.rotation.set(0, 0, 0);
+            }
+
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 120;
+            updateTimerDisplay();
+
+            timerInterval = setInterval(() => {
+                if (!gameActive) return;
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    gameActive = false;
+                    showBanner("انتهى الوقت!", "لم يتم تدمير جميع دبابات العدو قبل انتهاء الوقت.", false, "إعادة الموجة", () => {
+                        hideBanner();
+                        gameActive = true;
+                        spawnWave(wave);
+                    });
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            document.getElementById('timer-display').innerText =
+                `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function updateHud() {
+            document.getElementById('wave-display').innerText = wave;
+            document.getElementById('score-display').innerText = score;
+            document.getElementById('hp-display').innerText = `${Math.max(0, hp)}%`;
+        }
+
+        function setupControls() {
+            bindButton('btn-up', 'Forward');
+            bindButton('btn-down', 'Backward');
+            bindButton('btn-left', 'Left');
+            bindButton('btn-right', 'Right');
+
+            const fireBtn = document.getElementById('btn-fire');
+            fireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); firePlayerShell(); }, { passive: false });
+            fireBtn.addEventListener('mousedown', (e) => { e.preventDefault(); firePlayerShell(); });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowUp' || e.key === 'w') keys.Forward = true;
+                if (e.key === 'ArrowDown' || e.key === 's') keys.Backward = true;
+                if (e.key === 'ArrowLeft' || e.key === 'a') keys.Left = true;
+                if (e.key === 'ArrowRight' || e.key === 'd') keys.Right = true;
+                if (e.key === ' ') firePlayerShell();
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.key === 'ArrowUp' || e.key === 'w') keys.Forward = false;
+                if (e.key === 'ArrowDown' || e.key === 's') keys.Backward = false;
+                if (e.key === 'ArrowLeft' || e.key === 'a') keys.Left = false;
+                if (e.key === 'ArrowRight' || e.key === 'd') keys.Right = false;
+            });
+        }
+
+        function bindButton(id, keyName) {
+            const el = document.getElementById(id);
+            const down = (e) => { e.preventDefault(); keys[keyName] = true; };
+            const up = (e) => { e.preventDefault(); keys[keyName] = false; };
+            el.addEventListener('touchstart', down, { passive: false });
+            el.addEventListener('touchend', up, { passive: false });
+            el.addEventListener('mousedown', down);
+            el.addEventListener('mouseup', up);
+            el.addEventListener('mouseleave', up);
+        }
+
+        function collidesWithWalls(pos, radius) {
+            for (const w of walls) {
+                const dx = pos.x - w.mesh.position.x;
+                const dz = pos.z - w.mesh.position.z;
+                if (Math.hypot(dx, dz) < w.radius + radius) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function fireProjectile(originPos, yaw, isEnemy) {
+            const shell = new THREE.Mesh(
+                new THREE.SphereGeometry(isEnemy ? 0.28 : 0.32, 10, 10),
+                new THREE.MeshStandardMaterial({
+                    color: isEnemy ? 0xff5252 : 0xffeb3b,
+                    emissive: isEnemy ? 0xd50000 : 0xff9800,
+                    emissiveIntensity: 0.5
+                })
+            );
+            const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
+            shell.position.copy(originPos).addScaledVector(dir, 2.8);
+            shell.position.y = 1.45;
+            scene.add(shell);
+
+            projectiles.push({
+                mesh: shell,
+                vel: dir.multiplyScalar(isEnemy ? 0.72 : 1.15),
+                isEnemy: isEnemy,
+                life: 110
+            });
+        }
+
+        function firePlayerShell() {
+            if (!gameActive || !playerTank) return;
+            const now = Date.now();
+            if (now - lastShotTime < 450) return;
+            lastShotTime = now;
+            fireProjectile(playerTank.position, playerTank.rotation.y, false);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (gameActive && playerTank) {
+                const prevPos = playerTank.position.clone();
+                const speed = 0.34 + (speedLevel - 1) * 0.1;
+
+                if (keys.Forward) playerTank.translateZ(-speed);
+                if (keys.Backward) playerTank.translateZ(speed * 0.6);
+                if (keys.Left) playerTank.rotation.y += 0.042;
+                if (keys.Right) playerTank.rotation.y -= 0.042;
+
+                const limit = MAP_SIZE / 2 - 4;
+                playerTank.position.x = Math.max(-limit, Math.min(limit, playerTank.position.x));
+                playerTank.position.z = Math.max(-limit, Math.min(limit, playerTank.position.z));
+
+                if (collidesWithWalls(playerTank.position, 2.1)) {
+                    playerTank.position.copy(prevPos);
+                }
+
+                updateEnemies();
+                updateProjectiles();
+                updateMinimap();
+                updateCamera();
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function updateEnemies() {
+            const now = Date.now();
+            const limit = MAP_SIZE / 2 - 5;
+
+            enemies.forEach((enemy) => {
+                if (enemy.hp <= 0) return;
+
+                const prevPos = enemy.mesh.position.clone();
+                const toPlayer = new THREE.Vector3().subVectors(playerTank.position, enemy.mesh.position);
+                const dist = toPlayer.length();
+
+                if (now > enemy.nextTurn) {
+                    enemy.turnDir = Math.random() > 0.5 ? 1 : -1;
+                    enemy.nextTurn = now + 1400 + Math.random() * 2000;
+                }
+
+                enemy.mesh.rotation.y += 0.015 * enemy.turnDir;
+                if (dist > 14) {
+                    enemy.mesh.translateZ(-0.16);
+                }
+
+                enemy.mesh.position.x = Math.max(-limit, Math.min(limit, enemy.mesh.position.x));
+                enemy.mesh.position.z = Math.max(-limit, Math.min(limit, enemy.mesh.position.z));
+
+                if (collidesWithWalls(enemy.mesh.position, 2.1)) {
+                    enemy.mesh.position.copy(prevPos);
+                    enemy.mesh.rotation.y += 0.5;
+                }
+
+                if (dist < 75 && now - enemy.lastFire > enemy.cooldown) {
+                    enemy.lastFire = now;
+                    const aimYaw = Math.atan2(-toPlayer.x, -toPlayer.z);
+                    enemy.mesh.rotation.y = aimYaw;
+                    fireProjectile(enemy.mesh.position, aimYaw, true);
+                }
+            });
+        }
+
+        function updateProjectiles() {
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                p.mesh.position.add(p.vel);
+                p.life--;
+
+                let hit = p.life <= 0 || Math.abs(p.mesh.position.x) > MAP_SIZE / 2 || Math.abs(p.mesh.position.z) > MAP_SIZE / 2;
+
+                if (!hit) {
+                    for (const w of walls) {
+                        if (Math.hypot(p.mesh.position.x - w.mesh.position.x, p.mesh.position.z - w.mesh.position.z) < w.radius + 0.35) {
+                            hit = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!hit && p.isEnemy) {
+                    if (playerTank.position.distanceTo(p.mesh.position) < 2.3) {
+                        hit = true;
+                        let damage = 15;
+                        if (armorLevel === 2) damage = 10;
+                        if (armorLevel === 3) damage = 6;
+
+                        hp -= damage;
+                        updateHud();
+                        flashHurt();
+                        if (hp <= 0) {
+                            gameActive = false;
+                            clearInterval(timerInterval);
+                            showBanner("تم تدمير الدبابة!", "تعرض درع دبابتك لإصابات قاتلة.", false, "إعادة المحاولة", () => {
+                                hideBanner();
+                                gameActive = true;
+                                spawnWave(wave);
+                            });
+                        }
+                    }
+                } else if (!hit && !p.isEnemy) {
+                    for (let j = enemies.length - 1; j >= 0; j--) {
+                        const e = enemies[j];
+                        if (e.hp > 0 && e.mesh.position.distanceTo(p.mesh.position) < 2.4) {
+                            hit = true;
+                            e.hp -= 25;
+                            if (e.hp <= 0) {
+                                scene.remove(e.mesh);
+                                if (enemyDots[j]) enemyDots[j].style.display = 'none';
+                                score += 1;
+                                saveUserData();
+                                updateHud();
+                                checkWaveClear();
+                            }
+                            break;
+                        }
+                    }
+                }
+
+                if (hit) {
+                    scene.remove(p.mesh);
+                    projectiles.splice(i, 1);
+                }
+            }
+        }
+
+        function checkWaveClear() {
+            if (enemies.every(e => e.hp <= 0)) {
+                clearInterval(timerInterval);
+                gameActive = false;
+                showBanner(`انتهت الموجة ${wave}!`, "تم تدمير جميع دبابات العدو بنجاح.", false, "الموجة التالية", () => {
+                    hideBanner();
+                    gameActive = true;
+                    spawnWave(wave + 1);
+                });
+            }
+        }
+
+        function flashHurt() {
+            const el = document.getElementById('hurt-effect');
+            el.className = 'hurt-overlay';
+            setTimeout(() => { el.className = ''; }, 350);
+        }
+
+        function updateMinimap() {
+            const radar = document.getElementById('minimap-radar');
+            radar.style.transform = `rotate(${playerTank.rotation.y}rad)`;
+            const scale = 0.45;
+
+            enemies.forEach((e, i) => {
+                if (e.hp > 0 && enemyDots[i]) {
+                    const dx = (e.mesh.position.x - playerTank.position.x) * scale;
+                    const dz = (e.mesh.position.z - playerTank.position.z) * scale;
+                    enemyDots[i].style.left = `${50 + dx}%`;
+                    enemyDots[i].style.top = `${50 + dz}%`;
+                }
+            });
+
+            walls.forEach((w, i) => {
+                if (wallDots[i]) {
+                    const dx = (w.mesh.position.x - playerTank.position.x) * scale;
+                    const dz = (w.mesh.position.z - playerTank.position.z) * scale;
+                    wallDots[i].style.left = `${50 + dx}%`;
+                    wallDots[i].style.top = `${50 + dz}%`;
+                }
+            });
+        }
+
+        function updateCamera() {
+            let offsetVec = new THREE.Vector3(0, 8.5, 13.5);
+            if (cameraMode === 1) offsetVec = new THREE.Vector3(0, 4.5, 8.5);
+            if (cameraMode === 2) offsetVec = new THREE.Vector3(0, 16, 18);
+
+            const desired = offsetVec.applyMatrix4(playerTank.matrixWorld);
+            camera.position.lerp(desired, 0.12);
+            camera.lookAt(playerTank.position.clone().add(new THREE.Vector3(0, 1.3, 0)));
+        }
+
+        function openUpgradeMenu() {
+            document.getElementById('upgrade-points-display').innerText = score;
+            updateUpgradeUI();
+            document.getElementById('upgrade-modal').classList.add('active');
+        }
+
+        function closeUpgradeMenu() {
+            document.getElementById('upgrade-modal').classList.remove('active');
+        }
+
+        function updateUpgradeUI() {
+            document.getElementById('speed-lvl').innerText = speedLevel;
+            const speedPrices = [200, 400, 1000];
+            if (speedLevel <= 3) {
+                document.getElementById('speed-price').innerText = `السعر: ${speedPrices[speedLevel - 1]} نقطة`;
+            } else {
+                document.getElementById('speed-price').innerText = 'تم الوصول للفل الأقصى';
+            }
+
+            document.getElementById('armor-lvl').innerText = armorLevel;
+            const armorPrices = [200, 400, 1000];
+            if (armorLevel <= 3) {
+                document.getElementById('armor-price').innerText = `السعر: ${armorPrices[armorLevel - 1]} نقطة`;
+            } else {
+                document.getElementById('armor-price').innerText = 'تم الوصول للفل الأقصى';
+            }
+
+            if (hasDoublePoints) {
+                document.getElementById('double-status').innerText = 'مفعل بنجاح 2X (1 نقطة لكل دبابة)';
+                document.getElementById('double-buy-btn').innerText = 'مفعل';
+                document.getElementById('double-buy-btn').disabled = true;
+            } else {
+                document.getElementById('double-status').innerText = 'السعر: 5000 نقطة (يمنحك 1 نقطة لكل دبابة)';
+            }
+        }
+
+        function upgradeSpeed() {
+            const prices = [200, 400, 1000];
+            if (speedLevel >= 3) {
+                alert('لقد وصلت للفل الأقصى للسرعة');
+                return;
+            }
+            const cost = prices[speedLevel - 1];
+            if (score >= cost) {
+                score -= cost;
+                speedLevel++;
+                saveUserData();
+                updateHud();
+                document.getElementById('upgrade-points-display').innerText = score;
+                updateUpgradeUI();
+                alert('تم تطوير سرعة الدبابة بنجاح');
+            } else {
+                alert(`نقاطك غير كافية تحتاج إلى ${cost} نقطة`);
+            }
+        }
+
+        function upgradeArmor() {
+            const prices = [200, 400, 1000];
+            if (armorLevel >= 3) {
+                alert('لقد وصلت للفل الأقصى للدرع');
+                return;
+            }
+            const cost = prices[armorLevel - 1];
+            if (score >= cost) {
+                score -= cost;
+                armorLevel++;
+                saveUserData();
+                updateHud();
+                document.getElementById('upgrade-points-display').innerText = score;
+                updateUpgradeUI();
+                alert('تم تطوير درع الدبابة بنجاح');
+            } else {
+                alert(`نقاطك غير كافية تحتاج إلى ${cost} نقطة`);
+            }
+        }
+
+        function buyDoublePoints() {
+            if (hasDoublePoints) return;
+            const cost = 5000;
+            if (score >= cost) {
+                score -= cost;
+                hasDoublePoints = true;
+                saveUserData();
+                updateHud();
+                document.getElementById('upgrade-points-display').innerText = score;
+                updateUpgradeUI();
+                alert('تم تفعيل ميزة دبل النقاط 2X بنجاح');
+            } else {
+                alert(`نقاطك غير كافية تحتاج إلى ${cost} نقطة`);
+            }
+        }
+
+        function openStore() {
+            document.getElementById('store-modal').classList.add('active');
+        }
+
+        function buyCode(codeValue, cost) {
+            if (score >= cost) {
+                score -= cost;
+                updateHud();
+                saveUserData();
+
+                const generatedCode = `TK-${codeValue}-` + Math.random().toString(36).substr(2, 6).toUpperCase();
+                document.getElementById('store-modal').classList.remove('active');
+
+                setTimeout(() => {
+                    showBanner("تم الشراء بنجاح", `كود ${codeValue} جاهز للاستخدام عند الادمن في سيرفر Outlaw`, true, "حسناً", () => {
+                        hideBanner();
+                    }, generatedCode);
+                }, 200);
+            } else {
+                alert(`نقاطك غير كافية تحتاج إلى ${cost} نقطة للشراء لديك الآن ${score} نقطة فقط`);
+            }
+        }
+
+        function copyCodeText() {
+            const codeText = document.getElementById('generated-code').innerText;
+            navigator.clipboard.writeText(codeText).then(() => {
+                alert('تم نسخ الكود بنجاح اذهب إلى الادمن في سيرفر Outlaw ثم ارسل احد المشرفين ثم ارسل الكود مع سكرين شوت من اللعبة');
+            }).catch(() => {
+                alert('فشل نسخ الكود يمكنك تحديده ونسخه يدويا');
+            });
+        }
+
+        function recordVideo() {
+            document.getElementById('pause-modal').classList.remove('active');
+            gameActive = true;
+            if (!isRecording) {
+                try {
+                    const stream = renderer.domElement.captureStream(30);
+                    mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+                    recordedChunks = [];
+
+                    mediaRecorder.ondataavailable = (e) => {
+                        if (e.data.size > 0) recordedChunks.push(e.data);
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = `tank-battle-wave${wave}.webm`;
+                        link.click();
+                        document.getElementById('rec-indicator').style.display = 'none';
+                        alert('تم حفظ فيديو اللعبة بنجاح');
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    document.getElementById('rec-indicator').style.display = 'flex';
+                    alert('بدأ تسجيل الفيديو افتح القائمة مرة أخرى لإيقافه وحفظه');
+                } catch (err) {
+                    alert('متصفحك لا يدعم تسجيل الفيديو المباشر');
+                }
+            } else {
+                mediaRecorder.stop();
+                isRecording = false;
+            }
+        }
+
+        function takePhoto() {
+            document.getElementById('pause-modal').classList.remove('active');
+            renderer.render(scene, camera);
+            const dataUrl = renderer.domElement.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `tank-battle-wave${wave}.png`;
+            link.href = dataUrl;
+            link.click();
+            gameActive = true;
+            alert('تم التقاط الصورة وحفظها بنجاح');
+        }
+
+        function showBanner(title, msg, showCode, btnText, onClick, codeStr = "") {
+            document.getElementById('banner-title').innerText = title;
+            document.getElementById('banner-msg').innerText = msg;
+
+            const codeContainer = document.getElementById('code-container');
+            if (showCode) {
+                codeContainer.style.display = 'block';
+                document.getElementById('generated-code').innerText = codeStr;
+            } else {
+                codeContainer.style.display = 'none';
+            }
+
+            const btn = document.getElementById('banner-btn');
+            btn.innerText = btnText;
+            btn.onclick = onClick;
+            document.getElementById('banner').classList.add('show');
+        }
+
+        function hideBanner() {
+            document.getElementById('banner').classList.remove('show');
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('start-modal').classList.remove('active');
+            gameActive = true;
+            spawnWave(1);
+        });
+
+        document.getElementById('open-upgrade-btn').addEventListener('click', openUpgradeMenu);
+        document.getElementById('close-upgrade-btn').addEventListener('click', closeUpgradeMenu);
+        document.getElementById('upgrade-speed-btn').addEventListener('click', upgradeSpeed);
+        document.getElementById('upgrade-armor-btn').addEventListener('click', upgradeArmor);
+        document.getElementById('double-buy-btn').addEventListener('click', buyDoublePoints);
+
+        document.getElementById('open-store-btn').addEventListener('click', openStore);
+        document.getElementById('close-store-btn').addEventListener('click', () => {
+            document.getElementById('store-modal').classList.remove('active');
+        });
+
+        document.getElementById('controls-help-btn').addEventListener('click', () => {
+            document.getElementById('help-modal').classList.add('active');
+        });
+
+        document.getElementById('close-help-btn').addEventListener('click', () => {
+            document.getElementById('help-modal').classList.remove('active');
+        });
+
+        document.getElementById('open-menu-btn').addEventListener('click', () => {
+            if (!gameActive) return;
+            gameActive = false;
+            document.getElementById('pause-modal').classList.add('active');
+        });
+
+        document.getElementById('resume-btn').addEventListener('click', () => {
+            document.getElementById('pause-modal').classList.remove('active');
+            gameActive = true;
+        });
+
+        document.getElementById('record-video-btn').addEventListener('click', recordVideo);
+        document.getElementById('take-photo-btn').addEventListener('click', takePhoto);
+
+        document.getElementById('switch-cam-btn').addEventListener('click', () => {
+            cameraMode = (cameraMode + 1) % 3;
+            document.getElementById('pause-modal').classList.remove('active');
+            gameActive = true;
+        });
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            document.getElementById('pause-modal').classList.remove('active');
+            gameActive = true;
+            spawnWave(wave);
+        });
+
+        document.getElementById('go-main-menu-btn').addEventListener('click', () => {
+            document.getElementById('pause-modal').classList.remove('active');
+            gameActive = false;
+            document.getElementById('start-modal').classList.add('active');
+        });
+
+        window.onload = init;
+    </script>
+</body>
+</html>
