@@ -631,6 +631,17 @@
         const MAP_SIZE = 180;
         const keys = { Forward: false, Backward: false, Left: false, Right: false };
 
+function gmReport(game, best) {
+            try {
+                const u = new URLSearchParams(location.search).get('u');
+                if (!u) return;
+                const k = 'gm_total_' + game + '_' + u;
+                const total = (parseInt(localStorage.getItem(k), 10) || 0) + 1;
+                localStorage.setItem(k, total);
+                parent.postMessage({ outlawGame: game, total: total, best: best }, location.origin);
+            } catch (e) {}
+        }
+
         function saveUserData() {
             const data = {
                 score: score,
@@ -1064,6 +1075,7 @@
                                 scene.remove(e.mesh);
                                 if (enemyDots[j]) enemyDots[j].style.display = 'none';
                                 score += 1;
+                                gmReport('tank', wave);
                                 saveUserData();
                                 updateHud();
                                 checkWaveClear();

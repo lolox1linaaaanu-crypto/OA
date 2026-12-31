@@ -634,6 +634,17 @@
             } catch (e) {}
         }
 
+function gmReport(game, best) {
+            try {
+                const u = new URLSearchParams(location.search).get('u');
+                if (!u) return;
+                const k = 'gm_total_' + game + '_' + u;
+                const total = (parseInt(localStorage.getItem(k), 10) || 0) + 1;
+                localStorage.setItem(k, total);
+                parent.postMessage({ outlawGame: game, total: total, best: best }, location.origin);
+            } catch (e) {}
+        }
+
         function saveUserData() {
             const data = {
                 points: points,
@@ -1044,6 +1055,7 @@
                         if (animalDots[idx]) animalDots[idx].style.display = 'none';
 
                         points += 1;
+                        gmReport('kitty', level);
                         document.getElementById('points-display').innerText = points;
                         saveUserData();
 
