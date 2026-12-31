@@ -322,8 +322,11 @@ button.sd-head:hover{background:rgba(255,255,255,.04)}
  .app[data-v=chat] .a-rail,.app[data-v=chat] .a-side{display:none}
  .a-top .bk{display:block}
  .a-mem{position:absolute;top:56px;bottom:0;left:0;z-index:5;width:min(260px,80%);box-shadow:10px 0 30px rgba(0,0,0,.6)}
- .macts{display:flex;top:-12px}
+ .macts{top:-12px}
 }
+.m2.lp .macts,.m2.lp:hover .macts{display:flex;z-index:30}
+@media(hover:none){.m2:hover .macts{display:none}.m2.lp:hover .macts{display:flex}}
+.m2{-webkit-touch-callout:none}
 /* ADMIN */
 .abar{position:fixed;top:60px;right:10px;z-index:9001;display:flex;flex-direction:column;gap:6px;width:210px;max-height:75vh;overflow:auto;background:rgba(14,10,28,.97);border:1px solid rgba(var(--pr),.6);border-radius:16px;padding:8px;backdrop-filter:blur(12px);box-shadow:0 6px 30px rgba(0,0,0,.7)}
 .hamb{position:fixed;top:10px;right:10px;z-index:9001;width:42px;height:42px;border-radius:12px;background:rgba(14,10,28,.92);border:1px solid rgba(var(--pr),.7);color:#fff;font-size:22px;line-height:1;box-shadow:0 4px 18px rgba(0,0,0,.55)}
@@ -2901,6 +2904,16 @@ setInterval(function(){var c=cur();if(c!==shown)evxApply(!!c);else if(c){var b=d
 <style>#gmOv{position:fixed;inset:0;z-index:100000;background:#000;display:none}#gmOv iframe{width:100%;height:100%;border:0;display:block}#gmX{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:2px solid #fff8;background:#000a;color:#fff;font-size:16px;z-index:2}</style>
 <div id="gmOv"><button id="gmX" type="button" aria-label="إغلاق" onclick="gameClose()">✕</button><iframe id="gmF" allow="fullscreen;autoplay" title="game"></iframe></div>
 <style>.gmc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0}.gmc b{flex:1 1 100px;min-width:0;font-size:14px}.gmc small{display:block;margin-top:2px;font-size:11px}.gmc button{flex:none;width:auto!important;min-width:70px;padding:7px 12px;white-space:nowrap}.gmlb{margin:10px 0}.gmt{display:flex;gap:6px;margin-bottom:8px}.gmt button{flex:1;padding:7px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);font:inherit}.gmt button.on{background:var(--accent,#8b5cf6);color:#fff}.gmr{display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:10px;cursor:pointer}.gmr.me{background:rgba(250,204,21,.15)}.gmr span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
+<script>
+(function(){var tm=0,sx=0,sy=0;function clr(){document.querySelectorAll('.m2.lp').forEach(function(x){x.classList.remove('lp')})}
+function st(e){var m=e.target.closest&&e.target.closest('.m2');if(!m||e.target.closest('.macts'))return;var t=e.touches?e.touches[0]:e;sx=t.clientX;sy=t.clientY;clearTimeout(tm);tm=setTimeout(function(){clr();m.classList.add('lp');window._lpT=Date.now();if(navigator.vibrate)try{navigator.vibrate(15)}catch(x){}},450)}
+function mv(e){var t=e.touches?e.touches[0]:e;if(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10)clearTimeout(tm)}
+function en(){clearTimeout(tm)}
+document.addEventListener('touchstart',st,{passive:true});document.addEventListener('touchmove',mv,{passive:true});document.addEventListener('touchend',en);document.addEventListener('touchcancel',en);
+document.addEventListener('contextmenu',function(e){var m=e.target.closest&&e.target.closest('.m2');if(m&&('ontouchstart' in window)){e.preventDefault();clr();m.classList.add('lp')}});
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.macts');if(!a){if(Date.now()-(window._lpT||0)<700)return;clr();return}if(e.target.closest('button'))setTimeout(clr,0)},true);
+})();
+</script>
 <script>
 (function(){
 var GM=[['tank','🪖','ميدان الدبابات 3D','tank.html','دمّر الدبابات — كل دبابة نقطة'],['kitty','🎀','مغامرة Hello Kitty 3D','kitty.html','أنقذ الحيوانات — كل حيوان نقطة']];
