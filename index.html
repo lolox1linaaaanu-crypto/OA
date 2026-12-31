@@ -257,6 +257,7 @@ button.sd-head:hover{background:rgba(255,255,255,.04)}
 .m2 .ed{font-size:11px;color:var(--muted)}
 .m2 .img2{max-width:min(380px,100%);max-height:320px;border-radius:12px;margin-top:6px;display:block;border:1px solid rgba(255,255,255,.08)}
 .rq{font-size:12px;color:var(--muted);border-right:3px solid rgba(var(--pr),.6);padding-right:8px;margin-bottom:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.clog{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 12px}.clog .cli{font-size:22px;opacity:.7}.clog .clt{flex:1;min-width:0}.clog .clt b{display:block;font-size:15px}.clog .clt small{opacity:.65;font-size:12px}.clog .av,.clog .avatar{width:34px;height:34px}.clog.miss{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.45)}.clog.miss b,.clog.miss .cli{color:#f87171;opacity:1}
 .macts{position:absolute;top:-14px;left:10px;display:none;gap:2px;background:#1a1433;border:1px solid var(--line);border-radius:9px;padding:2px}
 .m2:hover .macts{display:flex}
 .macts button{width:28px;height:26px;border-radius:7px;font-size:13px}
@@ -1441,6 +1442,7 @@ function rMem(){const el=$('#a-mem');if(!el)return;
  el.innerHTML=h}
 function offMsgHtml(c,i){return c.messages.map((m,j)=>(m.visible!==false||isAdmin)?`<div class="m2 first${hid(m)}"><div>${av(m.author,m.avatar)}</div><div class="mc"><div class="mh2"><b data-t="sections.${i}.messages.${j}.author" style="color:#d9c8ff">${esc(m.author)}</b><time data-t="sections.${i}.messages.${j}.time">${esc(m.time)}</time>${isAdmin?`<span class="macts" style="display:flex;position:static;border:0;background:none"><button data-ax="ovis" data-i="${i}" data-j="${j}">${m.visible===false?'🙈':'👁'}</button><button data-ax="odel" data-i="${i}" data-j="${j}">🗑</button></span>`:''}</div><div class="tx2" data-t="sections.${i}.messages.${j}.text">${esc(m.text)}</div>${m.image?`<img class="img2" src="${esc(m.image)}" data-img="sections.${i}.messages.${j}.image" alt="">`:''}</div></div>`:'').join('')}
 function msgHtml(m,prev){
+ if(m.call)return callLogHtml(m);
  const mem=A.members.find(x=>x.id===m.uid),col=mem?roleColor(mem):'',mine=A.me&&m.uid===A.me.uid;
  const grp=prev&&prev.uid===m.uid&&(m.time-prev.time)<300000&&!m.replyTo;
  const acts=A.me?`<div class="macts"><button data-ax="pick" data-id="${m.id}">😀</button><button data-ax="reply" data-id="${m.id}">↩</button><button data-ax="save" data-k="m" data-id="${m.id}">🔖</button>${mine?'':`<button data-ax="report" data-k="m" data-id="${m.id}">🚩</button>`}${mine?`<button data-ax="medit" data-id="${m.id}">✎</button>`:''}${(mine||perm('manageMessages'))?`<button data-ax="mdel" data-id="${m.id}">🗑</button>`:''}</div>`:'';
@@ -2228,7 +2230,7 @@ function cmSync(l){const p=(l||[]).find(x=>x.music&&fresh(x)),url=((cfg.app||{})
   a.addEventListener('loadedmetadata',seek,{once:true});a.src=url;
   const pl=()=>{const r=a.play();if(r&&r.catch)r.catch(()=>{const f=()=>{document.removeEventListener('pointerdown',f);if(A._cma===a)a.play().catch(()=>{})};document.addEventListener('pointerdown',f,{once:true})})};pl()}catch(e){}}
 function callPeers(l){if(!CALL.room||!A.me)return;const me=A.me.uid;CALL.peers=l;cmSync(l);
- const live=l.filter(p=>p.id!==me&&fresh(p));
+ const live=l.filter(p=>p.id!==me&&fresh(p));if(CALL.dmLog&&!CALL.dmLog.ans&&live.length)CALL.dmLog.ans=Date.now();
  Object.keys(CALL.pcs).forEach(id=>{if(!live.find(p=>p.id===id)){closePeer(id);delete CALL.iceQ[id]}});
  live.forEach(p=>{if(CALL.pcs[p.id])return;const later=CALL.at>(p.at||0)||(CALL.at===(p.at||0)&&me>p.id);if(later)makePC(p.id,true)});
  callUI()}
@@ -2258,7 +2260,7 @@ async function callSignal(s){if(!CALL.room||handled.has(s.id))return;handled.add
  }catch(e){console.warn('signal',e)}}
 function closePeer(id){const pc=CALL.pcs[id];if(pc){pc.onicecandidate=pc.ontrack=pc.onconnectionstatechange=null;try{pc.close()}catch(e){}delete CALL.pcs[id]}
  const a=CALL.aud[id];if(a){a.srcObject=null;a.remove();delete CALL.aud[id]}delete CALL.rv[id];cvUnwatch(id)}
-async function leaveCall(silent){if(!CALL.room)return;const room=CALL.room,base=CALL.base,me=A.me&&A.me.uid,temp=CALL.temp,rp=CALL.ringPath;
+async function leaveCall(silent){if(!CALL.room)return;const room=CALL.room,base=CALL.base,me=A.me&&A.me.uid,temp=CALL.temp,rp=CALL.ringPath;const dlg=CALL.dmLog;CALL.dmLog=null;if(dlg&&me)callLogWrite(dlg);
  cmStop();clearInterval(CALL.hb);CALL.un.forEach(f=>f&&f());CALL.un=[];Object.keys(CALL.pcs).forEach(closePeer);
  if(CALL.stream)CALL.stream.getTracks().forEach(t=>t.stop());
  cvTeardown();clearTimeout(CALL.ringT);if(CALL.ringUn){CALL.ringUn();CALL.ringUn=null}
@@ -2268,6 +2270,14 @@ async function leaveCall(silent){if(!CALL.room)return;const room=CALL.room,base=
   if(me){await B.del(base+'/peers/'+me).catch(()=>{});
    if(temp){const l=await B.getCol(base+'/peers');if(!l.some(fresh))await B.del(OP.rooms+'/'+room).catch(()=>{})}}}catch(e){}
  if(!silent)toast('غادرت المكالمة')}
+async function callLogWrite(g){try{const now=Date.now(),ok=!!g.ans,dur=ok?Math.max(1,Math.round((now-g.ans)/1000)):0;
+ await B.add(P.msgs('dm',g.pair),{uid:A.me.uid,name:myName(),text:'',call:{type:ok?'ended':'missed',dur:dur,to:g.to},time:B.now(),reactions:{},edited:false});
+ const t=ok?'📞 انتهت المكالمة':'📞 مكالمة فائتة',me=A.me.uid;
+ await B.merge(`users/${me}/inbox/${g.to}`,{name:g.name,last:t,time:B.now(),unread:0}).catch(()=>{});
+ await B.merge(`users/${g.to}/inbox/${me}`,{name:myName(),last:t,time:B.now(),unread:B.inc(1)}).catch(()=>{})}catch(e){}}
+function callLogHtml(m){const c=m.call||{},miss=c.type==='missed',d=+c.dur||0;
+ const du=d>=60?Math.round(d/60)+' دقيقة':d+' ثانية';
+ return`<div class="clog${miss?' miss':''}"><div class="cli">📞</div><div class="clt"><b>${miss?'مكالمة فائتة':'انتهت المكالمة'}</b><small>${miss?'':du+' — '}${fmtTime(m.time)}</small></div><div data-ax="uprof" data-id="${esc(m.uid)}" style="cursor:pointer">${avu(m.uid,m.name,uinfo(m.uid).avatar)}</div></div>`}
 function callBarHtml(){if(!CALL.room)return'';const n=CALL.peers.filter(fresh).length;
  return`<div class="callbar"><div data-ax="cmax" style="cursor:pointer"><b>🎙 ${esc(CALL.name)}</b><small>${n} في المكالمة${CALL.ring?' · يرن…':''}</small></div><button data-ax="cmute" class="${CALL.muted?'off':''}">${CALL.muted?'🔇':'🎙'}</button><button data-ax="cleave" class="red">📴</button></div>`}
 function callsHtml(){if(!A.me)return needLogin();if(!offReady())return noOff();
@@ -2544,7 +2554,7 @@ async function callGroup(){if(!A.me)return authModal('in');const gid=A.dm.group,
  setTimeout(()=>ps.forEach(x=>B.del(x).catch(()=>{})),50000);toast('📞 جاري الاتصال بأعضاء المجموعة')}
 async function callUser(uid,name){if(!A.me)return authModal('in');if(dmBlocked(uid))return toast('🚫 ما تقدر تتصل — محظور');const pair=pairId(A.me.uid,uid);uinfo(uid);
  await joinCall('dm:'+pair,name,{other:uid});if(CALL.room!=='dm:'+pair)return;
- const path=`users/${uid}/calls/${A.me.uid}`;CALL.ring=true;CALL.ringPath=path;
+ const path=`users/${uid}/calls/${A.me.uid}`;CALL.ring=true;CALL.ringPath=path;CALL.dmLog={pair,to:uid,name:name,start:Date.now(),ans:0};
  try{await B.set(path,{from:A.me.uid,name:myName(),pair,ts:Date.now(),status:'ringing'})}catch(e){toast(errMsg(e));leaveCall(true);return}
  CALL.ringUn=B.watch(path,{},d=>{if(!CALL.room||CALL.ringPath!==path)return;
   if(!d){CALL.ring=false;CALL.ringPath='';clearTimeout(CALL.ringT);callUI();return}
