@@ -1158,14 +1158,29 @@ service cloud.firestore {
         || (ev == 'winter' && request.time.year() == y && request.time.month() == 12 && request.time.day() >= 21 && request.time.day() <= 29);
     }
     function evPts(ev) { return ev == 'ramadan' ? 1000 : (ev == 'newyear' ? 500 : 300); }
+    function cevd(ev) { return get(/databases/$(database)/documents/events/$(ev.split('_')[1])).data; }
+    function cevOk(ev, d) { return ev.matches('c_[a-zA-Z0-9]+') && exists(/databases/$(database)/documents/events/$(ev.split('_')[1]))
+      && request.time.toMillis() >= cevd(ev).start && request.time.toMillis() <= cevd(ev).end
+      && d.year == 0 && d.pts == cevd(ev).total && d.bi == cevd(ev).badgeIco && d.bn == cevd(ev).badgeName; }
+    match /events/{eid} {
+      allow read: if signed();
+      allow write: if signed() && request.auth.token.email == '__OWNER__@legends.app';
+    }
+    match /evprog/{id} {
+      allow read: if signed();
+      allow create, update: if signed() && (request.auth.token.email == '__OWNER__@legends.app'
+        || (request.resource.data.uid == request.auth.uid && id.matches(request.auth.uid + '_.*')));
+      allow delete: if signed() && request.auth.token.email == '__OWNER__@legends.app';
+    }
     match /evrewards/{id} {
       allow read: if signed();
       allow create: if signed() && (request.auth.token.email == '__OWNER__@legends.app'
         || (request.resource.data.uid == request.auth.uid
-            && request.resource.data.keys().hasOnly(['uid', 'ev', 'year', 'pts', 't'])
+            && request.resource.data.keys().hasOnly(['uid', 'ev', 'year', 'pts', 't', 'bi', 'bn'])
             && id == request.auth.uid + '_' + request.resource.data.ev + '_' + string(request.resource.data.year)
-            && request.resource.data.pts == evPts(request.resource.data.ev)
-            && evOk(request.resource.data.ev, request.resource.data.year)));
+            && get(/databases/$(database)/documents/evprog/$(id)).data.get('done', false) == true
+            && ((request.resource.data.pts == evPts(request.resource.data.ev) && evOk(request.resource.data.ev, request.resource.data.year))
+                || cevOk(request.resource.data.ev, request.resource.data))));
       allow update, delete: if signed() && request.auth.token.email == '__OWNER__@legends.app';
     }
     match /blocks/{bid} {
@@ -1572,7 +1587,7 @@ function inviteModal(){const s=A.servers[A.sid];if(!s)return;const link=location
  openModal(`<h3>دعوة الأصدقاء</h3><p>شارك هذا الكود أو الرابط</p><div class="codebox">${esc(s.inviteCode||'—')}</div><button class="opt2" data-ax="copy" data-v="${esc(s.inviteCode)}">نسخ الكود</button><button class="opt2" data-ax="copy" data-v="${esc(link)}">نسخ رابط الدعوة</button>`)}
 function chanModal(id,cat){const c=id?A.chans.find(x=>x.id===id):null;const cats=[...new Set(A.chans.map(x=>x.category||'قنوات'))];
  openModal(`<h3>${c?'تعديل القناة':'قناة جديدة'}</h3><form data-form="chan" data-id="${id||''}"><label class="l2">اسم القناة<input name="nm" value="${esc(c?c.name:'')}" maxlength="40"></label><label class="l2">التصنيف<input name="cat" list="catl" value="${esc(c?c.category||'':(cat||cats[0]||'قنوات نصية'))}"></label><datalist id="catl">${cats.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><label class="l2">النوع<select name="type"><option value="text" ${c&&c.type==='text'||!c?'selected':''}>نصية</option><option value="announce" ${c&&c.type==='announce'?'selected':''}>إعلانات (الكتابة للمشرفين فقط)</option><option value="voice" ${c&&c.type==='voice'?'selected':''}>🔊 غرفة مكالمات صوتية</option></select></label><label class="l2">🎟️ حصرية لـ<select name="vo"><option value="0">الجميع</option><option value="1" ${c&&+c.vipOnly===1?'selected':''}>⭐ VIP فما فوق</option><option value="2" ${c&&+c.vipOnly===2?'selected':''}>👑 VIP+ فقط</option></select></label><label class="chk"><input type="checkbox" name="ro" ${c&&c.readonly?'checked':''}> 🔒 منع الأعضاء من الكتابة (القراءة فقط — الكتابة للمشرفين)</label><label class="chk"><input type="checkbox" name="priv" ${c&&c.private?'checked':''}> قناة خاصة (تظهر فقط للأدوار المحددة)</label><div class="note2">الأدوار المسموح لها بالقناة الخاصة:</div>${rolesDesc().map(r=>`<label class="chk"><input type="checkbox" name="r_${r.id}" ${c&&(c.allowedRoles||[]).includes(r.id)?'checked':''}> <span class="dot2" style="background:${esc(r.color||'#888')}"></span>${esc(r.name)}</label>`).join('')||'<div class="note2">أنشئ أدواراً من إعدادات السيرفر أولاً.</div>'}<button class="pbtn">${c?'حفظ':'إنشاء'}</button></form>${c?'<button class="opt2 red" data-ax="delchan" data-id="'+c.id+'">🗑 حذف القناة</button>':''}`)}
-function profileModal(){openModal(`<h3>حسابي</h3><div style="display:flex;justify-content:center;margin:10px 0">${av(myName(),A.prof&&A.prof.avatar,'lg')}</div><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button class="opt2" style="width:auto" data-ax="avatar">🖼 تغيير الصورة</button>${A.prof&&A.prof.avatar?'<button class="opt2 red" style="width:auto" data-ax="avatarclr">حذف</button>':''}</div><button class="opt2" data-ax="myprof">🏅 رتبي ومزاياي ونقاطي ومتابعيني</button><button class="opt2" type="button" onclick="gamesOpen()">🎮 الألعاب</button><button class="opt2" type="button" onclick="installApp()">📲 تثبيت التطبيق على جوالك</button><button class="opt2 notranslate" type="button" onclick="trOpen()">🌐 لغة البرنامج / App language</button><form data-form="profile"><label class="l2">الاسم الظاهر<input name="dn" value="${esc(myName())}" maxlength="30"></label><button class="pbtn">حفظ</button></form><form data-form="chpw" style="margin-top:8px"><label class="l2">كلمة السر الحالية (اتركها فاضية إذا نسيتها)<input name="op" type="password" autocomplete="current-password"></label><label class="l2">كلمة السر الجديدة<input name="np" type="password" autocomplete="new-password"></label><label class="l2">تأكيد الجديدة<input name="np2" type="password" autocomplete="new-password"></label><button class="pbtn">🔑 تغيير كلمة السر</button></form><button class="opt2" data-ax="lvl">🏆 مستواي وشهاداتي</button><button class="opt2" data-ax="req">📨 إرسال طلب للإدارة</button><button class="opt2 red" data-ax="logout">تسجيل الخروج</button>`)}
+function profileModal(){openModal(`<h3>حسابي</h3><div style="display:flex;justify-content:center;margin:10px 0">${av(myName(),A.prof&&A.prof.avatar,'lg')}</div><div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button class="opt2" style="width:auto" data-ax="avatar">🖼 تغيير الصورة</button>${A.prof&&A.prof.avatar?'<button class="opt2 red" style="width:auto" data-ax="avatarclr">حذف</button>':''}</div><button class="opt2" data-ax="myprof">🏅 رتبي ومزاياي ونقاطي ومتابعيني</button><button class="opt2" type="button" onclick="evrCenter()">🎯 الفعاليات والمهام</button><button class="opt2" type="button" onclick="gamesOpen()">🎮 الألعاب</button><button class="opt2" type="button" onclick="installApp()">📲 تثبيت التطبيق على جوالك</button><button class="opt2 notranslate" type="button" onclick="trOpen()">🌐 لغة البرنامج / App language</button><form data-form="profile"><label class="l2">الاسم الظاهر<input name="dn" value="${esc(myName())}" maxlength="30"></label><button class="pbtn">حفظ</button></form><form data-form="chpw" style="margin-top:8px"><label class="l2">كلمة السر الحالية (اتركها فاضية إذا نسيتها)<input name="op" type="password" autocomplete="current-password"></label><label class="l2">كلمة السر الجديدة<input name="np" type="password" autocomplete="new-password"></label><label class="l2">تأكيد الجديدة<input name="np2" type="password" autocomplete="new-password"></label><button class="pbtn">🔑 تغيير كلمة السر</button></form><button class="opt2" data-ax="lvl">🏆 مستواي وشهاداتي</button><button class="opt2" data-ax="req">📨 إرسال طلب للإدارة</button><button class="opt2 red" data-ax="logout">تسجيل الخروج</button>`)}
 function memberModal(id){const m=A.members.find(x=>x.id===id);if(!m)return;const s=A.servers[A.sid],own=s&&s.ownerId;
  const canRoles=perm('manageRoles')&&m.id!==own;
  openModal(`<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${av(m.name,m.avatar,'lg')}<h3 style="color:${esc(roleColor(m)||'#fff')}">${esc(m.name)}${m.id===own?' 👑':''}</h3></div><button class="opt2" data-ax="uprof" data-id="${esc(m.id)}">👤 الملف الشخصي والمتابعة</button>${A.me&&m.id!==A.me.uid?`<button class="opt2" data-ax="mdm" data-id="${esc(m.id)}" data-n="${esc(m.name)}">💬 رسالة خاصة</button><button class="opt2" data-ax="mcall" data-id="${esc(m.id)}" data-n="${esc(m.name)}">📞 اتصال صوتي</button>`:''}<div class="note2" style="margin:8px 0">الأدوار</div><input id="rsearch" class="pw" placeholder="🔍 ابحث عن رتبة…" style="margin-bottom:8px"><div class="rchips" style="max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch">${rolesDesc().slice().sort((a,b)=>((m.roleIds||[]).includes(b.id)?1:0)-((m.roleIds||[]).includes(a.id)?1:0)).map(r=>{const on=(m.roleIds||[]).includes(r.id);return canRoles?`<button class="rchip${on?' on':''}" data-ax="mrole" data-id="${m.id}" data-r="${r.id}">${esc(r.name)}</button>`:(on?`<span class="rchip on">${esc(r.name)}</span>`:'')}).join('')||'<span class="note2">لا توجد أدوار</span>'}</div>${perm('kick')&&A.sid!=='official'&&m.id!==own&&m.id!==A.me.uid?`<button class="opt2 red" data-ax="kick" data-id="${m.id}">طرد من السيرفر</button>`:''}`);
@@ -2958,7 +2973,7 @@ window.gameClose=function(){gmFlush();var f=document.getElementById('gmF');f.src
 var pend={},tm=0;
 function gmSend(g){var d=pend[g];if(!d||!A.me)return;delete pend[g];var nm=(A.prof&&A.prof.name)||(typeof myName==='function'?myName():'')||A.me.username||'';B.set('games/'+g+'/scores/'+A.me.uid,{uid:A.me.uid,name:String(nm).slice(0,40),username:A.me.username||'',score:d.total,best:d.best,t:B.now()}).catch(function(){})}
 function gmFlush(){clearTimeout(tm);tm=0;Object.keys(pend).forEach(gmSend)}
-window.addEventListener('message',function(e){var f=document.getElementById('gmF');if(!f||e.source!==f.contentWindow||e.origin!==location.origin)return;var d=e.data;if(!d||!d.outlawGame||!A.me)return;var g=d.outlawGame;if(g!=='tank'&&g!=='kitty')return;var t=+d.total;if(!(t>=0))return;pend[g]={total:Math.floor(t),best:Math.floor(+d.best||0)};if(!tm)tm=setTimeout(function(){tm=0;Object.keys(pend).forEach(gmSend)},15000)});
+window.addEventListener('message',function(e){var f=document.getElementById('gmF');if(!f||e.source!==f.contentWindow||e.origin!==location.origin)return;var d=e.data;if(!d||!d.outlawGame||!A.me)return;var g=d.outlawGame;if(g!=='tank'&&g!=='kitty')return;var t=+d.total;if(!(t>=0))return;pend[g]={total:Math.floor(t),best:Math.floor(+d.best||0)};try{window.evpTick&&evpTick('game',1)}catch(x){}if(!tm)tm=setTimeout(function(){tm=0;Object.keys(pend).forEach(gmSend)},15000)});
 window.addEventListener('pagehide',gmFlush);
 async function gmLoad(g){A._gl=A._gl||{};var c=A._gl[g];if(c&&Date.now()-c.t<60000)return c.l;var l=[];try{l=await B.getCol('games/'+g+'/scores',{orderBy:'score',dir:'desc',limit:20})}catch(e){}A._gl[g]={t:Date.now(),l:l};return l}
 async function gmFill(){var T=document.getElementById('gmT'),L=document.getElementById('gmLb');if(!T||!L)return;var cur=A._gmTab||'tank';
@@ -2983,31 +2998,89 @@ document.addEventListener('visibilitychange',function(){if(CALL.room){lastHb=0;b
 window.addEventListener('pageshow',function(){if(CALL.room){lastHb=0;beat();wake()}});
 })();
 </script>
-<style>.evb{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#1b1030;background:linear-gradient(135deg,#ffe27a,#ff9ad5,#9ad7ff);box-shadow:0 0 12px rgba(255,200,120,.55);border:1px solid #fff8}.evb small{font-weight:400;opacity:.75}#evrBtn{position:fixed;bottom:90px;left:12px;z-index:127;display:none;padding:10px 16px;border-radius:999px;border:2px solid #fff8;background:linear-gradient(135deg,#ffb020,#ff4fa3);color:#1b1030;font:inherit;font-weight:800;box-shadow:0 0 22px rgba(255,120,160,.7);animation:evrp 1.4s ease-in-out infinite}@keyframes evrp{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}</style>
-<button id="evrBtn" type="button" onclick="evrClaim()">🎁 استلم مكافأة الفعالية</button>
+<style>.evb{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#1b1030;background:linear-gradient(135deg,#ffe27a,#ff9ad5,#9ad7ff);box-shadow:0 0 12px rgba(255,200,120,.55);border:1px solid #fff8}.evb small{font-weight:400;opacity:.75}#evrBtn{position:fixed;bottom:90px;left:12px;z-index:127;display:none;padding:10px 16px;border-radius:999px;border:2px solid #fff8;background:linear-gradient(135deg,#ffb020,#ff4fa3);color:#1b1030;font:inherit;font-weight:800;box-shadow:0 0 22px rgba(255,120,160,.7);animation:evrp 1.4s ease-in-out infinite}@keyframes evrp{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.evc{border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0;background:rgba(255,255,255,.04)}.evc h4{margin:0 0 4px;font-size:16px}.evt{margin:8px 0}.evt .tr{display:flex;justify-content:space-between;font-size:13px;gap:8px}.evt .bar{height:7px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}.evt .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb020,#ff4fa3)}.evt.ok .tr{color:#86efac}.evrow{display:flex;gap:6px;margin:6px 0}.evrow select,.evrow input{flex:1;min-width:0}</style>
+<button id="evrBtn" type="button" onclick="evrCenter()">🎯 مهام الفعالية</button>
 <script>
 (function(){
-var EVR={newyear:['🎆','مُفتتح السنة',500],ramadan:['🌙','نجم رمضان',1000],spring:['🌸','زهرة الربيع',300],summer:['☀️','فارس الصيف',300],autumn:['🍂','حارس الخريف',300],winter:['❄️','ملك الشتاء',300]};
-var NM={newyear:'رأس السنة',ramadan:'رمضان',spring:'الربيع',summer:'الصيف',autumn:'الخريف',winter:'الشتاء'};
+var TT={login:'يوم دخول',msg:'رسالة',post:'منشور',call:'مكالمة',follow:'متابعة',game:'نقطة ألعاب'};
+var TV={login:'ادخل للتطبيق في {n} يوم مختلف',msg:'أرسل {n} رسالة',post:'انشر {n} منشور',call:'ادخل {n} مكالمة',follow:'تابع {n} أشخاص',game:'اجمع {n} نقطة في الألعاب'};
+var BI={
+ newyear:{ico:'🎆',nm:'رأس السنة',b:['🎆','مُفتتح السنة'],tasks:[['login',2,100],['msg',20,100],['post',1,100],['call',1,100],['game',10,100]]},
+ ramadan:{ico:'🌙',nm:'رمضان',b:['🌙','نجم رمضان'],tasks:[['login',5,200],['msg',50,200],['post',2,200],['call',2,200],['follow',3,200]]},
+ spring:{ico:'🌸',nm:'الربيع',b:['🌸','زهرة الربيع'],tasks:[['login',2,100],['msg',10,100],['post',1,100]]},
+ summer:{ico:'☀️',nm:'الصيف',b:['☀️','فارس الصيف'],tasks:[['login',2,100],['msg',10,100],['post',1,100]]},
+ autumn:{ico:'🍂',nm:'الخريف',b:['🍂','حارس الخريف'],tasks:[['login',2,100],['msg',10,100],['post',1,100]]},
+ winter:{ico:'❄️',nm:'الشتاء',b:['❄️','ملك الشتاء'],tasks:[['login',2,100],['msg',10,100],['post',1,100]]}};
 function real(){var d=new Date(),y=d.getFullYear(),m=d.getMonth()+1,dd=d.getDate();
  if((m===12&&dd>=30)||(m===1&&dd<=3))return['newyear',m===12?y+1:y];
  if(y===2027&&((m===2&&dd>=6)||(m===3&&dd<=2)))return['ramadan',2027];
  if((m===3&&dd>=21)||(m===4&&dd<=3))return['spring',y];if((m===6&&dd>=21)||(m===7&&dd<=4))return['summer',y];
  if((m===9&&dd>=23)||(m===10&&dd<=6))return['autumn',y];if(m===12&&dd>=21&&dd<=29)return['winter',y];return null}
-window.evrBadge=function(x){var e=EVR[x.ev];if(!e)return'';return'<span class="evb" title="مكافأة فعالية نادرة · '+esc(NM[x.ev]||'')+' '+esc(x.year)+'">'+e[0]+' '+e[1]+' <small>'+esc(x.year)+'</small></span>'};
+function bEv(ev,year){var b=BI[ev];return{key:ev+'_'+year,ev:ev,year:year,ico:b.ico,nm:b.nm,badge:b.b,tasks:b.tasks.map(function(t,i){return{id:'t'+i,t:t[0],n:t[1],pts:t[2]}}),total:b.tasks.reduce(function(a,t){return a+t[2]},0),custom:false}}
+function cEv(id,d){return{key:'c_'+id+'_0',ev:'c_'+id,year:0,id:id,ico:d.ico||'🎉',nm:d.name||'فعالية',desc:d.desc||'',badge:[d.badgeIco||'🏅',d.badgeName||'شارة الفعالية'],tasks:d.tasks||[],total:+d.total||0,start:+d.start||0,end:+d.end||0,custom:true}}
+async function cust(force){if(!force&&A._cev&&Date.now()-A._cev.t<300000)return A._cev.l;var l=[];try{l=(await B.getCol('events',{limit:100})).map(function(d){return cEv(d.id,d)})}catch(e){}A._cev={t:Date.now(),l:l};return l}
+async function actives(){var a=[],r=real();if(r)a.push(bEv(r[0],r[1]));var n=Date.now();(await cust()).forEach(function(e){if(e.start<=n&&n<=e.end)a.push(e)});return a}
+function isOwn(){return !!(typeof isOwnerAcct==='function'&&isOwnerAcct())}
+window.evrBadge=function(x){var ico,nm;if(x.ev&&x.ev.indexOf('c_')===0){ico=x.bi||'🏅';nm=x.bn||'شارة'}else{var b=BI[x.ev];if(!b)return'';ico=b.b[0];nm=b.b[1]}return'<span class="evb" title="مكافأة فعالية نادرة">'+esc(ico)+' '+esc(nm)+(+x.year?' <small>'+esc(x.year)+'</small>':'')+'</span>'};
 async function mine(force){if(!A.me)return[];if(!force&&A._evr&&Date.now()-A._evr.t<120000)return A._evr.l;var l=[];try{l=await B.getCol('evrewards',{where:['uid',A.me.uid]})}catch(e){}A._evr={t:Date.now(),l:l};return l}
-async function check(){var b=document.getElementById('evrBtn');if(!b)return;var r=real();if(!A.me||!r){b.style.display='none';return}
- var l=await mine();var has=l.some(function(x){return x.ev===r[0]&&+x.year===r[1]});b.style.display=has?'none':'block';b.textContent=EVR[r[0]][0]+' استلم مكافأة '+NM[r[0]]}
-window.evrClaim=async function(){var r=real();if(!A.me||!r)return toast('لا توجد فعالية نشطة الآن');var e=EVR[r[0]];
- try{await B.set('evrewards/'+A.me.uid+'_'+r[0]+'_'+r[1],{uid:A.me.uid,ev:r[0],year:r[1],pts:e[2],t:B.now()});A._evr=null;
-  openModal('<div style="text-align:center"><div style="font-size:64px">'+e[0]+'</div><h3>مبروك! 🎉</h3><p>استلمت مكافأة فعالية '+esc(NM[r[0]])+' '+r[1]+'</p><p><b>+'+e[2]+' نقطة</b></p><p>'+evrBadge({ev:r[0],year:r[1]})+'</p><div class="note2">هذه الشارة نادرة جداً — لا يمكن الحصول عليها بعد انتهاء الفعالية إلا من الأدمن.</div></div>');check()}
+/* ---- progress ---- */
+var pend={},tm=0;
+function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+window.evpTick=async function(t,n){if(!A.me)return;n=n||1;var l=await actives();l.forEach(function(e){if(!e.tasks.some(function(x){return x.t===t}))return;var p=pend[e.key]=pend[e.key]||{};p[t]=(p[t]||0)+n});if(!tm)tm=setTimeout(flush,20000)};
+async function flush(){clearTimeout(tm);tm=0;if(!A.me)return;var ks=Object.keys(pend);for(var i=0;i<ks.length;i++){var k=ks[i],p=pend[k];delete pend[k];var parts=k.split('_'),year=+parts.pop(),ev=parts.join('_');var o={uid:A.me.uid,ev:ev,year:year};Object.keys(p).forEach(function(t){o[t]=B.inc(p[t])});try{await B.merge('evprog/'+A.me.uid+'_'+k,o)}catch(e){}}}
+async function loadProg(e){try{return await B.get('evprog/'+A.me.uid+'_'+e.key)||{}}catch(x){return{}}}
+function isDone(e,p){return e.tasks.length>0&&e.tasks.every(function(t){return (+p[t.t]||0)>=t.n})}
+var _xp=window.xpAdd||null;
+if(typeof xpAdd==='function'){var o=xpAdd;xpAdd=function(k){try{if(k==='msg'||k==='post')evpTick(k,1);else if(k==='call'&&CALL.room&&CALL._evc!==CALL.room){CALL._evc=CALL.room;evpTick('call',1)}}catch(e){}return o.apply(this,arguments)}}
+if(typeof followToggle==='function'){var of=followToggle;followToggle=function(){try{evpTick('follow',1)}catch(e){}return of.apply(this,arguments)}}
+window.addEventListener('pagehide',function(){flush()});
+/* ---- center ---- */
+window.evrCenter=async function(){if(!A.me)return authModal('in');openModal('<div class="empty2">جاري التحميل…</div>');await flush();
+ var act=await actives(),all=await cust(true),mineL=await mine(true),n=Date.now();
+ var h='<h3>🎯 الفعاليات والمهام</h3>';
+ if(isOwn())h+='<button class="opt2" type="button" onclick="evrForm()">➕ إنشاء فعالية جديدة</button>';
+ if(!act.length)h+='<div class="empty2">لا توجد فعالية نشطة الآن 🌙</div>';
+ for(var i=0;i<act.length;i++){var e=act[i],p=await loadProg(e),done=isDone(e,p),has=mineL.some(function(x){return x.ev===e.ev&&+x.year===e.year});
+  h+='<div class="evc"><h4>'+esc(e.ico)+' '+esc(e.nm)+(e.custom?' <small style="opacity:.6">(خاصة)</small>':'')+'</h4>'+(e.desc?'<small>'+esc(e.desc)+'</small>':'')+(e.custom?'<div><small>تنتهي: '+new Date(e.end).toLocaleDateString('ar')+'</small></div>':'');
+  e.tasks.forEach(function(t){var c=Math.min(+p[t.t]||0,t.n),ok=c>=t.n;h+='<div class="evt'+(ok?' ok':'')+'"><div class="tr"><span>'+(ok?'✅ ':'⬜ ')+(t.title||(TV[t.t]||t.t).replace('{n}',t.n))+'</span><span>+'+t.pts+' نقطة · '+c+'/'+t.n+'</span></div><div class="bar"><i style="width:'+Math.round(c/t.n*100)+'%"></i></div></div>'});
+  h+='<div style="margin:8px 0">🎁 الجائزة: <b>'+e.total+' نقطة</b> + '+evrBadge({ev:e.ev,year:e.year,bi:e.badge[0],bn:e.badge[1]})+'</div>';
+  h+=has?'<div class="note2">✅ استلمت هذه الجائزة</div>':'<button class="opt2" type="button" '+(done?'':'disabled style="opacity:.5" ')+'onclick="evrClaim(\''+esc(e.key)+'\')">'+(done?'🎁 استلم الجائزة':'أكمل جميع المهام لاستلام الجائزة')+'</button>';
+  h+='</div>'}
+ var fut=all.filter(function(e){return e.start>n});if(fut.length){h+='<div class="note2">قريباً:</div>'+fut.map(function(e){return'<div class="evc"><b>'+esc(e.ico)+' '+esc(e.nm)+'</b><br><small>تبدأ '+new Date(e.start).toLocaleDateString('ar')+'</small></div>'}).join('')}
+ if(isOwn()&&all.length){h+='<div class="note2">فعالياتك الخاصة:</div>'+all.map(function(e){return'<div class="evrow"><span style="flex:1">'+esc(e.ico)+' '+esc(e.nm)+'</span><button class="sm2" type="button" onclick="evrForm(\''+esc(e.id)+'\')">✎</button><button class="sm2" type="button" onclick="evrDelEv(\''+esc(e.id)+'\')">🗑</button></div>'}).join('')}
+ openModal(h);var b=document.getElementById('evrBtn');if(b)check()};
+window.evrClaim=async function(key){var e=(await actives()).find(function(x){return x.key===key});if(!A.me||!e)return toast('الفعالية غير نشطة');var p=await loadProg(e);if(!isDone(e,p))return toast('أكمل جميع المهام أولاً');
+ try{if(!p.done)await B.merge('evprog/'+A.me.uid+'_'+e.key,{uid:A.me.uid,ev:e.ev,year:e.year,done:true});
+  var d={uid:A.me.uid,ev:e.ev,year:e.year,pts:e.total,t:B.now()};if(e.custom){d.bi=e.badge[0];d.bn=e.badge[1]}
+  await B.set('evrewards/'+A.me.uid+'_'+e.ev+'_'+e.year,d);A._evr=null;
+  openModal('<div style="text-align:center"><div style="font-size:64px">'+esc(e.ico)+'</div><h3>مبروك! 🎉</h3><p>أكملت مهام فعالية '+esc(e.nm)+'</p><p><b>+'+e.total+' نقطة</b></p><p>'+evrBadge({ev:e.ev,year:e.year,bi:e.badge[0],bn:e.badge[1]})+'</p><div class="note2">هذه الشارة نادرة جداً — لا يمكن الحصول عليها بعد انتهاء الفعالية إلا من الأدمن.</div></div>');check()}
  catch(x){toast('تعذّر الاستلام — ربما استلمتها من قبل أو انتهت الفعالية')}};
-window.evrAdmin=async function(uid,name){if(!isOwner()&&!(typeof lockOk==='function'&&lockOk()))return toast('هذا للمالك فقط');var l=[];try{l=await B.getCol('evrewards',{where:['uid',uid]})}catch(e){}
- var opts=Object.keys(EVR).map(function(k){return'<option value="'+k+'">'+EVR[k][0]+' '+NM[k]+'</option>'}).join('');
- openModal('<h3>🎁 مكافآت الفعاليات — '+esc(name||'')+'</h3><div class="note2">الحالية:</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">'+(l.length?l.map(function(x){return evrBadge(x)+'<button class="sm2" type="button" onclick="evrDel(\''+esc(x.id)+'\',\''+esc(uid)+'\',\''+esc(name||'')+'\')">✕</button>'}).join(''):'<small>لا يوجد</small>')+'</div><select id="evrE" class="pform">'+opts+'</select><input id="evrY" class="pform" type="number" value="'+new Date().getFullYear()+'" style="margin:8px 0"><button class="opt2" type="button" onclick="evrGive(\''+esc(uid)+'\',\''+esc(name||'')+'\')">➕ منح المكافأة</button>')};
-window.evrGive=async function(uid,name){var ev=document.getElementById('evrE').value,y=parseInt(document.getElementById('evrY').value,10);if(!EVR[ev]||!(y>2000))return toast('بيانات غير صالحة');
- try{await B.set('evrewards/'+uid+'_'+ev+'_'+y,{uid:uid,ev:ev,year:y,pts:EVR[ev][2],t:B.now(),by:'admin'});toast('✅ تم المنح');evrAdmin(uid,name)}catch(e){toast(errMsg(e))}};
+async function check(){var b=document.getElementById('evrBtn');if(!b)return;if(!A.me){b.style.display='none';return}var act=await actives();if(!act.length){b.style.display='none';return}
+ act.forEach(function(e){try{var k='evp_d_'+A.me.uid+'_'+e.key;if(localStorage.getItem(k)!==today()){localStorage.setItem(k,today());evpTick('login',1)}}catch(x){}});
+ var l=await mine();var left=act.filter(function(e){return !l.some(function(x){return x.ev===e.ev&&+x.year===e.year})});b.style.display=left.length?'block':'none';if(left.length)b.textContent=left[0].ico+' مهام '+left[0].nm}
+/* ---- owner: create event ---- */
+var tpl=function(t,n,p){return'<div class="evrow"><select class="pform tt">'+Object.keys(TT).map(function(k){return'<option value="'+k+'"'+(k===t?' selected':'')+'>'+TT[k]+'</option>'}).join('')+'</select><input class="pform tn" type="number" min="1" value="'+(n||5)+'" title="العدد"><input class="pform tp" type="number" min="0" value="'+(p||50)+'" title="النقاط"></div>'};
+window.evrForm=async function(id){if(!isOwn())return toast('هذا للمالك فقط');var d={};if(id){var f=(await cust()).find(function(x){return x.id===id});if(f)d={name:f.nm,ico:f.ico,desc:f.desc,start:f.start,end:f.end,badgeIco:f.badge[0],badgeName:f.badge[1],tasks:f.tasks,total:f.total,bonus:f.total-f.tasks.reduce(function(a,t){return a+t.pts},0)}}
+ var iso=function(ms){return ms?new Date(ms-new Date(ms).getTimezoneOffset()*6e4).toISOString().slice(0,10):''};
+ openModal('<h3>'+(id?'تعديل':'إنشاء')+' فعالية</h3><input id="ef_n" class="pform" placeholder="اسم الفعالية" value="'+esc(d.name||'')+'"><div class="evrow"><input id="ef_i" class="pform" placeholder="إيموجي" value="'+esc(d.ico||'🎉')+'" style="max-width:80px"><input id="ef_d" class="pform" placeholder="وصف قصير" value="'+esc(d.desc||'')+'"></div><div class="evrow"><label style="flex:1;font-size:12px">البداية<input id="ef_s" class="pform" type="date" value="'+iso(d.start)+'"></label><label style="flex:1;font-size:12px">النهاية<input id="ef_e" class="pform" type="date" value="'+iso(d.end)+'"></label></div><div class="evrow"><input id="ef_bi" class="pform" placeholder="شارة 🏅" value="'+esc(d.badgeIco||'🏅')+'" style="max-width:80px"><input id="ef_bn" class="pform" placeholder="اسم الشارة الحصرية" value="'+esc(d.badgeName||'')+'"></div><label style="font-size:12px">نقاط إضافية عند إكمال الكل<input id="ef_b" class="pform" type="number" min="0" value="'+(d.bonus||0)+'"></label><div class="note2">المهام (النوع · العدد · النقاط):</div><div id="ef_t">'+(d.tasks&&d.tasks.length?d.tasks.map(function(t){return tpl(t.t,t.n,t.pts)}).join(''):tpl('msg',10,50))+'</div><button class="sm2" type="button" onclick="document.getElementById(\'ef_t\').insertAdjacentHTML(\'beforeend\',evrTpl())">➕ مهمة</button><button class="opt2" type="button" onclick="evrSave(\''+esc(id||'')+'\')" style="margin-top:10px">💾 حفظ الفعالية</button>');window.evrTpl=function(){return tpl('msg',10,50)}};
+window.evrSave=async function(id){if(!isOwn())return;var g=function(i){return document.getElementById(i).value.trim()},name=g('ef_n'),s=g('ef_s'),e=g('ef_e');if(!name||!s||!e)return toast('الاسم والتواريخ مطلوبة');
+ var st=new Date(s+'T00:00:00').getTime(),en=new Date(e+'T23:59:59').getTime();if(!(en>st))return toast('تاريخ النهاية غير صحيح');
+ var tasks=[].slice.call(document.querySelectorAll('#ef_t .evrow')).slice(0,8).map(function(r,i){return{id:'t'+i,t:r.querySelector('.tt').value,n:Math.max(1,parseInt(r.querySelector('.tn').value,10)||1),pts:Math.max(0,parseInt(r.querySelector('.tp').value,10)||0)}});if(!tasks.length)return toast('أضف مهمة واحدة على الأقل');
+ var bonus=Math.max(0,parseInt(g('ef_b'),10)||0),total=tasks.reduce(function(a,t){return a+t.pts},0)+bonus;if(total>100000)return toast('مجموع النقاط كبير جداً');
+ var eid=id||('e'+Date.now().toString(36));var doc={name:name.slice(0,40),ico:g('ef_i').slice(0,4)||'🎉',desc:g('ef_d').slice(0,120),start:st,end:en,badgeIco:g('ef_bi').slice(0,4)||'🏅',badgeName:(g('ef_bn')||name).slice(0,30),tasks:tasks,total:total,t:B.now()};
+ try{await B.set('events/'+eid,doc);A._cev=null;toast('✅ تم حفظ الفعالية');evrCenter()}catch(x){toast(errMsg(x))}};
+window.evrDelEv=async function(id){if(!isOwn())return;if(!confirm('حذف هذه الفعالية؟'))return;try{await B.del('events/'+id);A._cev=null;evrCenter()}catch(x){toast(errMsg(x))}};
+/* ---- owner: manual grant (any event, any year) ---- */
+window.evrAdmin=async function(uid,name){if(!isOwn())return toast('هذا للمالك فقط');var l=[];try{l=await B.getCol('evrewards',{where:['uid',uid]})}catch(e){}var cs=await cust();
+ var opts=Object.keys(BI).map(function(k){return'<option value="'+k+'">'+BI[k].ico+' '+BI[k].nm+'</option>'}).join('')+cs.map(function(c){return'<option value="'+esc(c.ev)+'">'+esc(c.ico)+' '+esc(c.nm)+' (خاصة)</option>'}).join('');
+ openModal('<h3>🎁 مكافآت الفعاليات — '+esc(name||'')+'</h3><div class="note2">الحالية:</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">'+(l.length?l.map(function(x){return evrBadge(x)+'<button class="sm2" type="button" onclick="evrDel(\''+esc(x.id)+'\',\''+esc(uid)+'\',\''+esc(name||'')+'\')">✕</button>'}).join(''):'<small>لا يوجد</small>')+'</div><select id="evrE" class="pform">'+opts+'</select><input id="evrY" class="pform" type="number" value="'+new Date().getFullYear()+'" style="margin:8px 0"><div class="note2">للفعاليات الخاصة اترك السنة 0</div><button class="opt2" type="button" onclick="evrGive(\''+esc(uid)+'\',\''+esc(name||'')+'\')">➕ منح المكافأة</button>')};
+window.evrGive=async function(uid,name){var ev=document.getElementById('evrE').value,y=parseInt(document.getElementById('evrY').value,10)||0,cs=await cust(),d;
+ if(ev.indexOf('c_')===0){var c=cs.find(function(x){return x.ev===ev});if(!c)return toast('فعالية غير موجودة');y=0;d={uid:uid,ev:ev,year:0,pts:c.total,bi:c.badge[0],bn:c.badge[1],t:B.now(),by:'admin'}}
+ else{if(!BI[ev]||!(y>2000))return toast('بيانات غير صالحة');d={uid:uid,ev:ev,year:y,pts:bEv(ev,y).total,t:B.now(),by:'admin'}}
+ try{await B.set('evrewards/'+uid+'_'+ev+'_'+y,d);toast('✅ تم المنح');evrAdmin(uid,name)}catch(e){toast(errMsg(e))}};
 window.evrDel=async function(id,uid,name){try{await B.del('evrewards/'+id);toast('تم الحذف');evrAdmin(uid,name)}catch(e){toast(errMsg(e))}};
+window.evpBuiltin=BI;
 setInterval(check,60000);setTimeout(check,4000);document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
 })();
 </script>
