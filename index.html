@@ -2970,7 +2970,7 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 </script>
 <script>
 (function(){
-var GM=[['tank','🪖','ميدان الدبابات 3D','tank.html','دمّر الدبابات — كل دبابة نقطة'],['kitty','🎀','مغامرة Hello Kitty 3D','kitty.html','أنقذ الحيوانات — كل حيوان نقطة']];
+var GM=[['tank','🪖','ميدان الدبابات 3D','tank.html','دمّر الدبابات — كل دبابة نقطة'],['kitty','🎀','مغامرة Hello Kitty 3D','kitty.html','أنقذ الحيوانات — كل حيوان نقطة'],['mafia','🕴️','إمبراطورية الشوارع والمافيا 3D','mafia.html','ابنِ إمبراطوريتك — الترتيب حسب المستوى']];
 window.gamesHtml=function(){var h='<div class="shop"><h4>🎮 الألعاب</h4>';
  GM.forEach(function(g){h+='<div class="gmc"><span style="font-size:26px">'+g[1]+'</span><b>'+g[2]+'<small style="opacity:.7;font-weight:400">'+g[4]+'</small></b><button class="pbtn" type="button" onclick="gameRun(\''+g[0]+'\')">▶ العب</button></div>'});
  h+='<div class="gmc"><span style="font-size:26px">❌</span><b>XO ضد الكمبيوتر<small style="opacity:.7;font-weight:400">جرّب تفوز على الكمبيوتر</small></b><button class="pbtn" type="button" onclick="xoSolo()">▶ العب</button></div></div>';
@@ -2982,11 +2982,11 @@ window.gameClose=function(){gmFlush();var f=document.getElementById('gmF');f.src
 var pend={},tm=0;
 function gmSend(g){var d=pend[g];if(!d||!A.me)return;delete pend[g];var nm=(A.prof&&A.prof.name)||(typeof myName==='function'?myName():'')||A.me.username||'';B.set('games/'+g+'/scores/'+A.me.uid,{uid:A.me.uid,name:String(nm).slice(0,40),username:A.me.username||'',score:d.total,best:d.best,t:B.now()}).catch(function(){})}
 function gmFlush(){clearTimeout(tm);tm=0;Object.keys(pend).forEach(gmSend)}
-window.addEventListener('message',function(e){var f=document.getElementById('gmF');if(!f||e.source!==f.contentWindow||e.origin!==location.origin)return;var d=e.data;if(!d||!d.outlawGame||!A.me)return;var g=d.outlawGame;if(g!=='tank'&&g!=='kitty')return;var t=+d.total;if(!(t>=0))return;pend[g]={total:Math.floor(t),best:Math.floor(+d.best||0)};try{window.evpTick&&evpTick('game',1)}catch(x){}if(!tm)tm=setTimeout(function(){tm=0;Object.keys(pend).forEach(gmSend)},15000)});
+window.addEventListener('message',function(e){var f=document.getElementById('gmF');if(!f||e.source!==f.contentWindow||e.origin!==location.origin)return;var d=e.data;if(!d||!d.outlawGame||!A.me)return;var g=d.outlawGame;if(g!=='tank'&&g!=='kitty'&&g!=='mafia')return;var t=+d.total;if(!(t>=0))return;pend[g]={total:Math.floor(t),best:Math.floor(+d.best||0)};try{window.evpTick&&evpTick('game',1)}catch(x){}if(!tm)tm=setTimeout(function(){tm=0;Object.keys(pend).forEach(gmSend)},15000)});
 window.addEventListener('pagehide',gmFlush);
 async function gmLoad(g){A._gl=A._gl||{};var c=A._gl[g];if(c&&Date.now()-c.t<60000)return c.l;var l=[];try{l=await B.getCol('games/'+g+'/scores',{orderBy:'score',dir:'desc',limit:20})}catch(e){}A._gl[g]={t:Date.now(),l:l};return l}
 async function gmFill(){var T=document.getElementById('gmT'),L=document.getElementById('gmLb');if(!T||!L)return;var cur=A._gmTab||'tank';
- T.innerHTML=GM.map(function(g){return '<button type="button" class="'+(g[0]===cur?'on':'')+'" data-g="'+g[0]+'">'+g[1]+' '+(g[0]==='tank'?'الدبابات':'Kitty')+'</button>'}).join('');
+ T.innerHTML=GM.map(function(g){return '<button type="button" class="'+(g[0]===cur?'on':'')+'" data-g="'+g[0]+'">'+g[1]+' '+({tank:'الدبابات',kitty:'Kitty',mafia:'المافيا'})[g[0]]+'</button>'}).join('');
  T.onclick=function(e){var b=e.target.closest('[data-g]');if(!b)return;A._gmTab=b.dataset.g;gmFill()};
  var l=await gmLoad(cur);if(document.getElementById('gmLb')!==L)return;
  l=l.filter(function(x){return !(P.banned&&P.banned[x.id])});
