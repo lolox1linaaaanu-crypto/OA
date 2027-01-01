@@ -1233,6 +1233,10 @@ service cloud.firestore {
       allow read: if signed() && (vipTier() >= 2 || request.auth.token.email == '__OWNER__@legends.app');
       allow write: if signed() && request.auth.token.email == '__OWNER__@legends.app';
     }
+    match /site/evglobal {
+      allow read: if true;
+      allow write: if signed() && request.auth.token.email == '__OWNER__@legends.app';
+    }
     match /site/{doc} {
       allow read: if doc == 'public' || (signed() && request.auth.token.email == '__OWNER__@legends.app');
       allow write: if signed() && request.auth.token.email == '__OWNER__@legends.app';
@@ -2758,7 +2762,7 @@ var EV={start:'2027-02-06',end:'2027-03-01',eid:'2027-03-02'};
 var DAY=86400000,d0=function(s){return new Date(s+'T00:00:00').getTime()};
 function lantern(w,col){return '<svg width="'+w+'" viewBox="0 0 60 130"><defs><radialGradient id="lg'+col+'" cx="50%" cy="55%" r="60%"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffb02e"/><stop offset="1" stop-color="#b3560b"/></radialGradient></defs><line x1="30" y1="0" x2="30" y2="24" stroke="#d4a017" stroke-width="2"/><path d="M21 24h18l5 9H16z" fill="#d4a017"/><path d="M16 33h28c8 16 8 40 0 56H16c-8-16-8-40 0-56z" fill="url(#lg'+col+')" stroke="#f5d27a" stroke-width="1.5"/><path d="M30 36v50M23 36c-5 16-5 34 0 50M37 36c5 16 5 34 0 50" stroke="#7a3a00" stroke-width="1" opacity=".55" fill="none"/><path d="M18 89h24l-5 11H23z" fill="#d4a017"/><circle cx="30" cy="109" r="3.5" fill="#f5d27a"/><path d="M30 112v14" stroke="#d4a017" stroke-width="2"/></svg>'}
 var MOON='<svg viewBox="0 0 100 100"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#d4a017"/></linearGradient></defs><path d="M62 8a42 42 0 1 0 28 72A34 34 0 0 1 62 8z" fill="url(#mg)"/><path d="M80 20l2.6 6 6.4.6-4.8 4.3 1.5 6.3L80 33.8l-5.7 3.4 1.5-6.3-4.8-4.3 6.4-.6z" fill="#fff3c4"/></svg>';
-function test(){try{var t=localStorage.getItem('ev_test');if(t&&Date.now()-(+localStorage.getItem('ev_t')||0)>600000){localStorage.removeItem('ev_test');localStorage.removeItem('ev_t');return null}return t}catch(e){return null}}
+function test(){var g=window.__evG;if(g&&g.until>Date.now()){return g.ev==='ramadan'?'1':'0'}try{var t=localStorage.getItem('ev_test');if(t&&Date.now()-(+localStorage.getItem('ev_t')||0)>600000){localStorage.removeItem('ev_test');localStorage.removeItem('ev_t');return null}return t}catch(e){return null}}
 window.evActive=function(){var t=test();if(t==='1')return true;if(t==='0')return false;var n=Date.now();return n>=d0(EV.start)&&n<d0(EV.end)+DAY};
 function build(){var el=document.getElementById('ramadan');if(el.dataset.b)return;el.dataset.b=1;var h='<div class="rope"></div>';
  for(var i=0;i<34;i++)h+='<i class="st" style="left:'+(Math.random()*100)+'%;top:'+(Math.random()*85)+'%;animation-delay:-'+(Math.random()*3).toFixed(1)+'s;transform:scale('+(.5+Math.random())+')"></i>';
@@ -2853,7 +2857,7 @@ var EVX={
  winter:{ico:'❄️',nm:'الشتاء',th:{bg:'#040b18',primary:'#5ab8ff',pr:'90,184,255',accent:'#cdeeff',text:'#f0f8ff',card:'#0a1628',muted:'#93b3cf',line:'rgba(143,205,255,.32)'}}
 };
 var ALIAS={ny:'newyear',newyear:'newyear','new-year':'newyear','رأس_السنة':'newyear','راس_السنة':'newyear',spring:'spring','ربيع':'spring','الربيع':'spring',summer:'summer','صيف':'summer','الصيف':'summer',autumn:'autumn',fall:'autumn','خريف':'autumn','الخريف':'autumn',winter:'winter','شتاء':'winter','الشتاء':'winter',ramadan:'ramadan','رمضان':'ramadan'};
-function tst(){try{var t=localStorage.getItem('evx_test');if(t&&Date.now()-(+localStorage.getItem('evx_t')||0)>600000){localStorage.removeItem('evx_test');localStorage.removeItem('evx_t');return null}return t}catch(e){return null}}
+function tst(){var g=window.__evG;if(g&&g.until>Date.now()){return g.ev==='ramadan'?'0':g.ev}try{var t=localStorage.getItem('evx_test');if(t&&Date.now()-(+localStorage.getItem('evx_t')||0)>600000){localStorage.removeItem('evx_test');localStorage.removeItem('evx_t');return null}return t}catch(e){return null}}
 function ramOn(){return !!(window.evActive&&window.evActive())}
 function autoNY(){var d=new Date(),m=d.getMonth(),dd=d.getDate();return (m===11&&dd>=30)||(m===0&&dd<=3)}
 function autoSeason(){var d=new Date(),m=d.getMonth()+1,dd=d.getDate();if((m===3&&dd>=21)||(m===4&&dd<=3))return 'spring';if((m===6&&dd>=21)||(m===7&&dd<=4))return 'summer';if((m===9&&dd>=23)||(m===10&&dd<=6))return 'autumn';if(m===12&&dd>=21&&dd<=29)return 'winter';return null}
@@ -2935,12 +2939,17 @@ var LIST='ramadan · newyear · spring · summer · autumn · winter';
 function setT(v){try{if(v==null){localStorage.removeItem('evx_test');localStorage.removeItem('evx_t')}else{localStorage.setItem('evx_test',v);localStorage.setItem('evx_t',Date.now())}}catch(e){}}
 window.evRun=function(txt){if(!(typeof lockOk==='function'&&lockOk()))return toast('هذا الأمر للمالك فقط');
  var a=String(txt||'').trim().split(/\s+/).slice(1).map(function(x){return x.toLowerCase()});
- if(!a.length)return toast('الأوامر: /event NAME start  ·  /event closes  —  '+LIST);
- if(/^closes?$/.test(a[0])||a[0]==='stop'||a[0]==='end'){setT('0');try{localStorage.setItem('ev_test','0');localStorage.setItem('ev_t',Date.now())}catch(e){}if(window.evApply)evApply();evxApply();return toast('✅ تم إنهاء الإيفنت (تجريبي)')}
+ if(!a.length)return toast('الأوامر: /event NAME start  ·  /event closes  ·  /event auto  —  '+LIST);
+ var put=function(ev,days,msg){B.set('site/evglobal',{ev:ev,until:Date.now()+days*864e5,at:Date.now(),by:(A.me&&A.me.username)||''}).then(function(){toast(msg)}).catch(function(e){toast(errMsg(e))})};
+ if(/^closes?$/.test(a[0])||a[0]==='stop'||a[0]==='end')return put('0',7,'✅ تم إنهاء الإيفنت للجميع');
+ if(a[0]==='auto'||a[0]==='reset')return put('',0,'✅ رجع الإيفنت للتواريخ التلقائية للجميع');
  var nm=ALIAS[a[0]];if(!nm)return toast('اسم غير معروف. المتاح:  —  '+LIST);
- if(nm==='ramadan'){setT('0');evxApply();return window.evCmd&&evCmd(false)}
- try{localStorage.setItem('ev_test','0');localStorage.setItem('ev_t',Date.now())}catch(e){}if(window.evApply)evApply();
- setT(nm);evxApply(true);toast(EVX[nm].ico+' بدأ إيفنت '+EVX[nm].nm+' (تجريبي) — للإنهاء: /event closes')};
+ var ico=nm==='ramadan'?'🌙':EVX[nm].ico,nn=nm==='ramadan'?'رمضان':EVX[nm].nm;
+ put(nm,14,ico+' بدأ إيفنت '+nn+' للجميع — للإنهاء: /event closes')};
+/* ---- global sync ---- */
+(function(){var tr=setInterval(function(){if(window.__evgW||typeof B==='undefined'||!B||!B.watch)return;window.__evgW=1;clearInterval(tr);
+ try{B.watch('site/evglobal',{},function(d){var prev=window.__evG&&window.__evG.ev;window.__evG=d&&d.until>Date.now()&&d.ev?d:null;
+  try{if(window.evApply)evApply()}catch(e){}try{evxApply(!!(window.__evG&&window.__evG.ev!==prev&&window.__evG.ev!=='0'&&Date.now()-(+d.at||0)<60000))}catch(e){}})}catch(e){}},1500)})();
 evxApply(false);
 if(cur()==='newyear'){try{if(!sessionStorage.getItem('evx_sp')){sessionStorage.setItem('evx_sp','1');setTimeout(function(){splash('newyear')},900)}}catch(e){}}
 setInterval(function(){var c=cur();if(c!==shown)evxApply(!!c);else if(c){var b=document.getElementById('evxBan');if(b)b.textContent=info(c)}},30000);
