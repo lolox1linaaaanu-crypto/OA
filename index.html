@@ -620,6 +620,7 @@ body.boot .i-wrap>.i-top,body.boot .i-wrap>.i-user,body.boot .i-wrap>.i-rib{anim
 .lrow>.av2,.dmrow>.av2{flex:none!important;width:34px!important;height:34px!important;min-width:34px}
 .lrow.ub>span{flex:1}
 </style>
+<script>try{var __c=JSON.parse(localStorage.getItem('evg_c')||'null');if(__c&&__c.until>Date.now()&&__c.ev)window.__evG=__c}catch(e){}</script>
 </head>
 <body class="boot">
 <div class="bgfx"></div><div class="bgimg" id="bgimg"></div>
@@ -2948,10 +2949,10 @@ window.evRun=function(txt){if(!(typeof lockOk==='function'&&lockOk()))return toa
  put(nm,14,ico+' بدأ إيفنت '+nn+' للجميع — للإنهاء: /event closes')};
 /* ---- global sync ---- */
 (function(){var tr=setInterval(function(){if(window.__evgW||typeof B==='undefined'||!B||!B.watch)return;window.__evgW=1;clearInterval(tr);
- try{B.watch('site/evglobal',{},function(d){var prev=window.__evG&&window.__evG.ev;window.__evG=d&&d.until>Date.now()&&d.ev?d:null;
-  try{if(window.evApply)evApply()}catch(e){}try{evxApply(!!(window.__evG&&window.__evG.ev!==prev&&window.__evG.ev!=='0'&&Date.now()-(+d.at||0)<60000))}catch(e){}})}catch(e){}},1500)})();
+ try{B.watch('site/evglobal',{},function(d){var prev=window.__evG&&window.__evG.ev;window.__evG=d&&d.until>Date.now()&&d.ev?d:null;try{localStorage.setItem('evg_c',JSON.stringify(window.__evG||null))}catch(e){}if(!cur()){var sp=document.getElementById('evxSplash');if(sp)sp.remove()}
+  try{if(window.evApply)evApply()}catch(e){}try{evxApply(!!(window.__evG&&window.__evG.ev!==prev&&window.__evG.ev!=='0'&&Date.now()-(+d.at||0)<60000))}catch(e){}})}catch(e){}},300)})();
 evxApply(false);
-if(cur()==='newyear'){try{if(!sessionStorage.getItem('evx_sp')){sessionStorage.setItem('evx_sp','1');setTimeout(function(){splash('newyear')},900)}}catch(e){}}
+if(cur()==='newyear'){try{if(!sessionStorage.getItem('evx_sp')){sessionStorage.setItem('evx_sp','1');setTimeout(function(){if(cur()==='newyear')splash('newyear')},2500)}}catch(e){}}
 setInterval(function(){var c=cur();if(c!==shown)evxApply(!!c);else if(c){var b=document.getElementById('evxBan');if(b)b.textContent=info(c)}},30000);
 })();
 </script>
